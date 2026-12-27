@@ -136,8 +136,9 @@ Two servers can get requests at the same instant that do not go together. The da
 It is the Redis backplane of SignalR, on the Redis server in `CacheSettings`. Redis does not save what goes through it. A server that is not connected
 at that moment does not get it.
 
-`CacheSettings:RedisCacheSettings:InstanceName`, `letsmeet:` as shipped, stands before all names in the cache. Give each installation a Redis server
-or at least a logical server of its own.
+`CacheSettings:RedisCacheSettings:InstanceName`, `letsmeet:` as shipped, stands before all names in the cache and before the channel of the live
+comments. Two installations can share a Redis when each has a name of its own here, such as `letsmeet-test:`. Different database numbers are not
+enough: Redis hands live messages to everybody who listens to the same channel, whatever the number.
 
 ### When Redis is away
 
