@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 
-namespace LetsMeet.Services.App.Health;
+namespace LetsMeet.Services.App.Services.Health;
 
 public static class HealthEndpoints
 {

@@ -1,8 +1,8 @@
 using CommonLibraries;
 using CommonLibraries.AspNetCore.SecurityHeaders;
 using LetsMeet.Database;
-using LetsMeet.Services.Email;
-using LetsMeet.Services.FileStorage;
+using LetsMeet.Services.Email.Settings;
+using LetsMeet.Services.FileStorage.Settings;
 using LetsMeet.Tests.Infrastructure;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;

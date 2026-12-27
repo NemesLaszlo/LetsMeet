@@ -1,4 +1,4 @@
-namespace LetsMeet.Services.Email;
+namespace LetsMeet.Services.Email.Settings;
 
 /// <summary>How the way to the mail server is encrypted.</summary>
 public enum EmailEncryption

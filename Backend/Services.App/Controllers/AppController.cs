@@ -1,5 +1,5 @@
 using System.Reflection;
-using LetsMeet.Services.App.DTOs;
+using LetsMeet.Services.App.Models.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

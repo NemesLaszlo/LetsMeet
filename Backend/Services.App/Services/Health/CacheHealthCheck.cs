@@ -1,7 +1,7 @@
 using CommonLibraries;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
-namespace LetsMeet.Services.App.Health;
+namespace LetsMeet.Services.App.Services.Health;
 
 internal sealed class CacheHealthCheck(ICache cache) : IHealthCheck
 {

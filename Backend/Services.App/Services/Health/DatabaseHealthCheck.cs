@@ -1,8 +1,7 @@
-using LetsMeet.Services.App.Jobs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
-namespace LetsMeet.Services.App.Health;
+namespace LetsMeet.Services.App.Services.Health;
 
 /// <summary>Reads from a table. A plain connection would also succeed on an empty database, and SQLite would create one.</summary>
 internal sealed class DatabaseHealthCheck(IJobRunDbContext db) : IHealthCheck

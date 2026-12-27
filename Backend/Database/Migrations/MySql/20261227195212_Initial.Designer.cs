@@ -25,7 +25,7 @@ namespace LetsMeet.Database.Migrations.MySql
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
-            modelBuilder.Entity("LetsMeet.Services.App.Jobs.JobRun", b =>
+            modelBuilder.Entity("LetsMeet.Services.App.Models.Jobs.JobRun", b =>
                 {
                     b.Property<string>("Job")
                         .HasMaxLength(100)

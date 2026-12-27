@@ -1,5 +1,5 @@
-using LetsMeet.Services.App.Health;
-using LetsMeet.Services.App.Jobs;
+using LetsMeet.Services.App.Services.Health;
+using LetsMeet.Services.App.Services.Jobs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 

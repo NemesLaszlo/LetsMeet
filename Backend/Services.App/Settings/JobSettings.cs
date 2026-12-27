@@ -2,7 +2,7 @@ using CommonLibraries.AspNetCore.HostedJobs;
 using LetsMeet.Common;
 using Microsoft.Extensions.Configuration;
 
-namespace LetsMeet.Services.App.Jobs;
+namespace LetsMeet.Services.App.Settings;
 
 public static class JobSettings
 {

@@ -5,7 +5,7 @@ using LetsMeet;
 using LetsMeet.Common;
 using LetsMeet.Database;
 using LetsMeet.Services.App;
-using LetsMeet.Services.App.Health;
+using LetsMeet.Services.App.Services.Health;
 using LetsMeet.Services.Email;
 using LetsMeet.Services.FileStorage;
 using Microsoft.AspNetCore.Hosting.Server;

@@ -1,5 +1,6 @@
 using CommonLibraries;
-using LetsMeet.Services.App.Jobs;
+using LetsMeet.Services.App;
+using LetsMeet.Services.App.Models.Jobs;
 using Microsoft.EntityFrameworkCore;
 
 namespace LetsMeet.Database;

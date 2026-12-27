@@ -1,4 +1,6 @@
 using LetsMeet.Common;
+using LetsMeet.Services.Email.Services;
+using LetsMeet.Services.Email.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MimeKit;

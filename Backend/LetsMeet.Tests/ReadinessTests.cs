@@ -1,4 +1,4 @@
-using LetsMeet.Services.App.Health;
+using LetsMeet.Services.App.Services.Health;
 using LetsMeet.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;

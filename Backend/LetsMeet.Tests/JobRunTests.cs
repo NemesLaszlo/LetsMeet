@@ -1,6 +1,6 @@
 using CommonLibraries.AspNetCore.HostedJobs;
 using LetsMeet.Database;
-using LetsMeet.Services.App.Jobs;
+using LetsMeet.Services.App.Settings;
 using LetsMeet.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;

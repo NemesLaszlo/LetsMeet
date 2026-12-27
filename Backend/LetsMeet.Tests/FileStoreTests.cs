@@ -2,7 +2,7 @@ using System.Net;
 using System.Reflection;
 using System.Text;
 using Cloud.File.Storage.Manager.Common;
-using LetsMeet.Services.FileStorage;
+using LetsMeet.Services.FileStorage.Services;
 using LetsMeet.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;

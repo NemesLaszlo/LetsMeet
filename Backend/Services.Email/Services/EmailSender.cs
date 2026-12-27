@@ -1,10 +1,12 @@
+using LetsMeet.Services.Email.Models;
+using LetsMeet.Services.Email.Settings;
 using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Logging;
 using MimeKit;
 
-namespace LetsMeet.Services.Email;
+namespace LetsMeet.Services.Email.Services;
 
 internal sealed class EmailSender(EmailSettings settings, ILogger<EmailSender> log) : IEmailSender
 {

@@ -1,5 +1,7 @@
 using LetsMeet.Common;
-using LetsMeet.Services.App.Health;
+using LetsMeet.Services.App.Services.Health;
+using LetsMeet.Services.FileStorage.Services;
+using LetsMeet.Services.FileStorage.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;

@@ -1,6 +1,6 @@
 using LetsMeet.Common;
 using LetsMeet.Database;
-using LetsMeet.Services.App.Jobs;
+using LetsMeet.Services.App.Models.Jobs;
 using LetsMeet.Tests.Infrastructure;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;

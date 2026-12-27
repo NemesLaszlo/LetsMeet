@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
-namespace LetsMeet.Services.FileStorage;
+namespace LetsMeet.Services.FileStorage.Services;
 
 internal sealed class FileStoreHealthCheck(IFileStore files) : IHealthCheck
 {

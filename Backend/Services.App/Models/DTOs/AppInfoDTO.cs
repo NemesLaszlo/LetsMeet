@@ -1,4 +1,4 @@
-namespace LetsMeet.Services.App.DTOs;
+namespace LetsMeet.Services.App.Models.DTOs;
 
 public class AppInfoDTO
 {

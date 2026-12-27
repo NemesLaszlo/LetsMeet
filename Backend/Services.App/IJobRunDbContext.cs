@@ -1,7 +1,8 @@
 using CommonLibraries;
+using LetsMeet.Services.App.Models.Jobs;
 using Microsoft.EntityFrameworkCore;
 
-namespace LetsMeet.Services.App.Jobs;
+namespace LetsMeet.Services.App;
 
 /// <summary>The tables of the scheduled jobs.</summary>
 public interface IJobRunDbContext : IDbContext

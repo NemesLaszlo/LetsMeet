@@ -1,7 +1,7 @@
 using CommonLibraries;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace LetsMeet.Services.App.Jobs;
+namespace LetsMeet.Services.App.Models.Jobs;
 
 /// <summary>
 /// When a scheduled job last ran, on whatever server. Each server has a schedule of its own, which can begin when that server

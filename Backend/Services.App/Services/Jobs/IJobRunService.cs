@@ -1,6 +1,6 @@
 using CommonLibraries.AspNetCore.HostedJobs;
 
-namespace LetsMeet.Services.App.Jobs;
+namespace LetsMeet.Services.App.Services.Jobs;
 
 /// <summary>Lets one server do the work of a scheduled job that all of them have.</summary>
 public interface IJobRunService

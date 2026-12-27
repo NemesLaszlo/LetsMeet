@@ -1,4 +1,6 @@
-using LetsMeet.Services.Email;
+using LetsMeet.Services.Email.Models;
+using LetsMeet.Services.Email.Services;
+using LetsMeet.Services.Email.Settings;
 using LetsMeet.Tests.Infrastructure;
 using MailKit.Net.Smtp;
 using Microsoft.Extensions.DependencyInjection;

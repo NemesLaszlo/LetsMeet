@@ -1,5 +1,6 @@
 using LetsMeet.Database;
-using LetsMeet.Services.App.Jobs;
+using LetsMeet.Services.App;
+using LetsMeet.Services.App.Services.Jobs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 

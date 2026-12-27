@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
-namespace LetsMeet.Services.App.Health;
+namespace LetsMeet.Services.App.Services.Health;
 
 /// <summary>
 /// Runs the checks at most once in a few seconds. Everybody may ask for the state, so it must not be a way to keep the database and

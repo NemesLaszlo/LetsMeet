@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Net.Http.Headers;
 
-namespace LetsMeet.Services.FileStorage;
+namespace LetsMeet.Services.FileStorage.Services;
 
 public static class FileResults
 {

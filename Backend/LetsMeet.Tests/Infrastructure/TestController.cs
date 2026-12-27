@@ -1,4 +1,4 @@
-using LetsMeet.Services.FileStorage;
+using LetsMeet.Services.FileStorage.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
