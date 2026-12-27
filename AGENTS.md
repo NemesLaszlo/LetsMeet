@@ -81,6 +81,45 @@ not available, name opus for the run and record that the second opinion was lost
 - Docker images are not published.
 - Settings names, tables and hub messages are only added to once a version is out.
 
+### Commands and checks
+
+In `Backend/`, once after cloning with `git submodule update --init`:
+
+```bash
+dotnet build LetsMeet.slnx -c Release         # 0 warnings in our projects; CI treats them as errors
+dotnet test LetsMeet.slnx -c Release          # live tests are skipped
+dotnet format LetsMeet.slnx --verify-no-changes --exclude submodules/
+```
+
+Live tests, against PostgreSQL, SQL Server, MySQL, Redis, MinIO, Azurite and a mail catcher in Docker:
+
+```bash
+docker compose -f LetsMeet.Tests/Live/compose.yaml up -d --wait
+LETSMEET_LIVE_TESTS=1 dotnet test LetsMeet.slnx -c Release --filter TestCategory=Live -- RunConfiguration.TreatNoTestsAsError=true
+docker compose -f LetsMeet.Tests/Live/compose.yaml down -v
+```
+
+In `Frontend/`, after `npm ci`:
+
+```bash
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run api:check                             # the generated client fits the API; there as soon as the client is generated
+npm run e2e                                   # needs the build, and once: npx playwright install chromium
+```
+
+In `Docker/`, once the chart is there: `helm lint helm/letsmeet`.
+
+| Changed | Also run or update |
+|---|---|
+| A table | migrations for all four engines, see `Backend/CLAUDE.md`, and the live tests |
+| The cache, a file store or mail | the live tests |
+| A setting | its comment in `appsettings.json` and its check at the start |
+| A public endpoint | the list in `Backend/CLAUDE.md`; a test compares the two |
+
 ### Environment
 
 - Any .NET 10 SDK, Node 24 or 26, and Docker for the tests against other databases, Redis and file stores.
