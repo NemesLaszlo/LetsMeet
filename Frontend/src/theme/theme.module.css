@@ -1,0 +1,60 @@
+/* Sizes for a finger, 44 pixels, where a Mantine component has no setting for it. */
+
+.row {
+  min-height: 2.75rem;
+  font-size: var(--mantine-font-size-md);
+}
+
+/* A day of a calendar, and the arrows above it. */
+.square {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+/* Hours, minutes, and AM or PM: each fills the height of the frame around them. */
+.timeFields {
+  height: 100%;
+}
+
+.timeField {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+/* All parts share the width, and a long text wraps instead of being cut off. */
+.segments {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.segment {
+  display: grid;
+  min-height: 2.75rem;
+  padding-inline: 0.5rem;
+  place-items: center;
+  white-space: normal;
+}
+
+/* The box stays small, and its label is high enough to press. */
+.control {
+  margin-top: 0.625rem;
+}
+
+.controlLabel {
+  padding-block: 0.625rem;
+}
+
+/* Mantine shows the focus with the color of the border only, and a field with a mistake keeps its red one. */
+.field:is(:focus, :focus-within) {
+  outline: 2px solid var(--mantine-color-anchor);
+  outline-offset: 1px;
+}
+
+.dialogTitle {
+  font-size: var(--mantine-h3-font-size);
+  font-weight: 600;
+}
+
+[data-full-screen] .dialog {
+  border: 0;
+}

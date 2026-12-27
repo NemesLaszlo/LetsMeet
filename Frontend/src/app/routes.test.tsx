@@ -1,0 +1,74 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { openApp } from '../mocks/render';
+
+it.each([
+  ['bob', '/moderation'],
+  ['bob', '/moderation/1'],
+  ['bob', '/admin/users'],
+  ['sam', '/admin'],
+  ['sam', '/admin/audit'],
+  ['ava', '/admin/nothing'],
+  ['bob', '/nothing'],
+])('for %s there is no page at %s', async (user, path) => {
+  openApp(path, { user });
+  expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Page not found');
+});
+
+it.each([
+  ['bob', '/', '/activities'],
+  ['ava', '/admin', '/admin/users'],
+])('for %s %s leads to %s', async (user, from, to) => {
+  const { address } = openApp(from, { user });
+  await waitFor(() => expect(address()).toBe(to));
+});
+
+it.each([
+  ['bob', ['Activities'], ['My page', 'Account']],
+  ['sam', ['Activities', 'Moderation'], ['My page', 'Account', 'Moderation']],
+  ['ava', ['Activities', 'Moderation'], ['My page', 'Account', 'Moderation', 'Administration']],
+])('%s sees the places for the role', async (userName, header, menu) => {
+  const { user } = openApp('/activities', { user: userName });
+  const navigation = await screen.findByRole('navigation', { name: 'Main' });
+  const links = within(navigation).getAllByRole('link');
+  expect(links.map((link) => link.firstChild?.textContent)).toEqual(header);
+
+  await user.click(screen.getByRole('button', { name: /^Menu of/ }));
+  const items = await screen.findAllByRole('menuitem');
+  const labels = items.map((item) => item.textContent?.replace(/\d+$/, ''));
+  // "Activities" is only in the menu of a phone, see e2e/frame.spec.ts.
+  expect(labels).toEqual([...menu, 'Sign out']);
+});
+
+it('shows the name and the logo that an administrator has set', async () => {
+  openApp('/activities', { user: 'bob', app: { name: 'Team Days', logo: '/api/app/logo' } });
+  const link = await screen.findByRole('link', { name: 'Team Days, start page' });
+  expect(within(link).getByRole('presentation')).toHaveAttribute('src', '/api/app/logo');
+  expect(document.title).toBe('Activities · Team Days');
+});
+
+describe('the footer', () => {
+  it.each(['/activities', '/sign-in'])('has only the links that are set at %s', async (path) => {
+    openApp(path, {
+      user: path === '/sign-in' ? undefined : 'bob',
+      app: {
+        links: { privacy: 'https://example.com/privacy', contact: 'mailto:team@example.com' },
+      },
+    });
+    const footer = await screen.findByRole('contentinfo');
+    const links = within(footer).getAllByRole('link');
+    expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+      ['Privacy', 'https://example.com/privacy'],
+      ['Contact', 'mailto:team@example.com'],
+    ]);
+  });
+
+  it.each([{}, { terms: null, contact: '' }, { terms: 'javascript:alert(1)' }])(
+    'is not there with %j',
+    async (links) => {
+      openApp('/activities', { user: 'bob', app: { name: 'Team Days', links } });
+      await screen.findByRole('link', { name: 'Team Days, start page' });
+      expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
+    },
+  );
+});

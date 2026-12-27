@@ -1,0 +1,23 @@
+/* The few rules that hold for every page. Everything else is in the CSS module of its component. */
+
+html {
+  /* Room for the header, which stays at the top, when the browser scrolls to a field. */
+  scroll-padding: 5rem 0 1.5rem;
+}
+
+body {
+  background: var(--app-page);
+  /* A long word breaks instead of making the page wider. */
+  overflow-wrap: anywhere;
+}
+
+/* A heading or area that gets the focus after a navigation needs no frame. */
+[tabindex='-1']:focus {
+  outline: none;
+}
+
+/* A button that cannot be used now but keeps the focus. */
+[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.6;
+}

@@ -1,0 +1,19 @@
+.picture {
+  display: block;
+  border-radius: var(--mantine-radius-md);
+  object-fit: cover;
+
+  &[data-shape='band'] {
+    width: 100%;
+    height: clamp(6rem, 18vw, 10rem);
+  }
+
+  &[data-shape='tile'] {
+    width: 4rem;
+    height: 4rem;
+  }
+
+  @mixin dark {
+    filter: brightness(0.8);
+  }
+}

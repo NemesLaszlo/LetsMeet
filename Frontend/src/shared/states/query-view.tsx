@@ -1,0 +1,64 @@
+import { Button, Text, VisuallyHidden } from '@mantine/core';
+import type { UseQueryResult } from '@tanstack/react-query';
+import { type ReactNode, useRef } from 'react';
+import { toAppError } from '../../api/app-error';
+import { ErrorPanel } from './error-panel';
+import classes from './states.module.css';
+
+interface Props<T> {
+  query: UseQueryResult<T>;
+  /** Skeletons in the shape of the content. */
+  loading: ReactNode;
+  /** The content. An empty list shows a `StatePanel` here. */
+  children: (data: T) => ReactNode;
+}
+
+/**
+ * Shows what a query loads in all its states: loading, failed with "Try again", offline, not found, and the content. When loading again
+ * fails, the old content stays with a note above it, but something that is gone or forbidden now goes away.
+ */
+export function QueryView<T>({ query, loading, children }: Props<T>) {
+  const place = useRef<HTMLDivElement>(null);
+  const { data, isFetching } = query;
+  const error = query.isError ? toAppError(query.error) : null;
+
+  function retry(): void {
+    // The button goes away when the content arrives. The focus waits here, not at the top of the page.
+    place.current?.focus({ preventScroll: true });
+    if (!isFetching) void query.refetch();
+  }
+
+  function content(): ReactNode {
+    const gone = error?.kind === 'notFound' || error?.kind === 'forbidden';
+    if (error && (data === undefined || gone)) {
+      return <ErrorPanel error={error} retry={retry} retrying={isFetching} />;
+    }
+    if (data === undefined) {
+      return (
+        <div aria-busy>
+          <VisuallyHidden role="status">Loading</VisuallyHidden>
+          <div aria-hidden>{loading}</div>
+        </div>
+      );
+    }
+    return (
+      <>
+        {error && (
+          <div className={classes.stale} role="status">
+            <Text>This could not be loaded again. What you see may be out of date.</Text>
+            <Button variant="subtle" onClick={retry} aria-disabled={isFetching}>
+              Try again
+            </Button>
+          </div>
+        )}
+        {children(data)}
+      </>
+    );
+  }
+
+  return (
+    <div ref={place} tabIndex={-1}>
+      {content()}
+    </div>
+  );
+}

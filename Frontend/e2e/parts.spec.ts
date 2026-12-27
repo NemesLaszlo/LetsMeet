@@ -1,0 +1,105 @@
+import { expect, test } from '@playwright/test';
+import {
+  checkPages,
+  expectAccessible,
+  expectLargeTargets,
+  expectNoSidewaysScroll,
+  inBothThemes,
+  open,
+  ready,
+  shoot,
+} from './support';
+
+const path = '/parts/';
+const heading = 'Shared parts';
+/** What Mantine opens at the end of the document is outside of every landmark. That is a rule of good practice, not of WCAG. */
+const outside = ['region'];
+
+checkPages([{ name: 'parts', path, heading, scenario: { user: 'ava' } }]);
+
+inBothThemes(() => {
+  test.beforeEach(async ({ page }) => {
+    await open(page, path, { user: 'ava' });
+    await ready(page, heading);
+  });
+
+  test('all of them, as a picture', async ({ page }) => {
+    await shoot(page, 'parts-all', { whole: true });
+  });
+
+  test('a question before something is deleted', async ({ page }) => {
+    const ask = page.getByRole('button', { name: 'Ask' });
+    await ask.click();
+    const dialog = page.getByRole('dialog', { name: 'Delete “Museum night”?' });
+    await expect(dialog).toBeVisible();
+    await page.waitForTimeout(300);
+    await expectLargeTargets(page);
+    await expectAccessible(page, outside);
+    await shoot(page, 'confirm');
+    await page.keyboard.press('Escape');
+    await expect(page.getByText('Answer: no')).toBeVisible();
+    await expect(ask).toBeFocused();
+    await ask.click();
+    await dialog.getByRole('button', { name: 'Delete activity' }).click();
+    await expect(page.getByText('Answer: yes')).toBeVisible();
+  });
+
+  test('a dialog', async ({ page }) => {
+    await page.getByRole('button', { name: 'Open dialog' }).click();
+    await expect(page.getByLabel('What is wrong?')).toBeFocused();
+    await page.waitForTimeout(300);
+    await expectLargeTargets(page);
+    await expectAccessible(page, outside);
+    await shoot(page, 'dialog');
+  });
+
+  test('messages', async ({ page }) => {
+    await page.getByRole('button', { name: 'Say done' }).click();
+    await page.getByRole('button', { name: 'Say failed' }).click();
+    await expect(page.getByText('Request number:').first()).toBeVisible();
+    await page.waitForTimeout(400);
+    await expectLargeTargets(page);
+    await expectAccessible(page, outside);
+    await shoot(page, 'messages');
+  });
+
+  test('a form with mistakes, and the date and time', async ({ page }) => {
+    await page.getByRole('button', { name: 'Save' }).last().click();
+    await expect(page.getByLabel('Title')).toBeFocused();
+    await expectAccessible(page);
+    await shoot(page, 'form-mistakes');
+    await page.getByRole('button', { name: 'Start' }).click();
+    await page.waitForTimeout(300);
+    await expectLargeTargets(page);
+    await expectNoSidewaysScroll(page);
+    await expectAccessible(page, outside);
+    await shoot(page, 'date-and-time');
+
+    await page.getByRole('button', { name: '14 January 2027' }).last().click();
+    await page
+      .getByRole('textbox', { name: 'Hours' })
+      .or(page.getByRole('spinbutton', { name: 'Hours' }))
+      .click();
+    await page.waitForTimeout(300);
+    await expectLargeTargets(page);
+    await expectNoSidewaysScroll(page);
+    await expectAccessible(page, outside);
+    await shoot(page, 'time');
+    await page.getByRole('button', { name: '07', exact: true }).first().click();
+    await page.getByRole('button', { name: '30', exact: true }).last().click();
+    await page.getByRole('button', { name: 'PM', exact: true }).click();
+    await page.getByRole('button', { name: 'Use this time' }).click();
+    await expect(page.getByRole('button', { name: 'Start' })).toHaveText(
+      'Thu, Jan 14, 2027 7:30 PM',
+    );
+  });
+
+  test('a list to choose from', async ({ page }) => {
+    await page.getByRole('combobox', { name: 'Time zone' }).click();
+    await expect(page.getByRole('option', { name: 'Asia/Tokyo' })).toBeVisible();
+    await page.waitForTimeout(300);
+    await expectLargeTargets(page);
+    await expectAccessible(page, outside);
+    await shoot(page, 'select');
+  });
+});

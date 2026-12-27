@@ -1,0 +1,116 @@
+/* The footer is at the lower edge of the screen when a page is short. */
+.frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.header {
+  position: sticky;
+  z-index: 100;
+  top: 0;
+  background: var(--mantine-color-body);
+
+  /* The colors of LetsMeet as a thin line, here and in the logo only. */
+  &::after {
+    display: block;
+    height: 3px;
+    background: linear-gradient(90deg, #182a73, #20a7ac);
+    content: '';
+  }
+}
+
+.bar,
+.main {
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+
+  @media (min-width: $sm) {
+    padding-inline: 1.5rem;
+  }
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  height: 3.75rem;
+}
+
+/* A long name of the application is cut off before the navigation gets narrower. */
+.places {
+  display: none;
+  flex: none;
+  gap: 0.25rem;
+
+  @media (min-width: $sm) {
+    display: flex;
+  }
+}
+
+.place {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 0.875rem;
+  border-radius: var(--mantine-radius-md);
+  color: var(--mantine-color-dimmed);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+
+  @mixin hover {
+    color: var(--mantine-color-text);
+  }
+
+  &[aria-current='page'] {
+    background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+    color: var(--mantine-color-anchor);
+  }
+}
+
+.end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+
+/* `width`, because a box with automatic margins does not fill a column by itself. */
+.main {
+  flex: 1;
+  width: 100%;
+  padding-block: 1.5rem 3rem;
+}
+
+.offline p {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  background: light-dark(var(--mantine-color-gray-8), var(--mantine-color-dark-4));
+  color: #fff;
+  text-align: center;
+}
+
+.skip {
+  position: absolute;
+  z-index: 101;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+  color: var(--mantine-color-anchor);
+
+  &:not(:focus) {
+    clip-path: inset(50%);
+    pointer-events: none;
+  }
+}
+
+.hidden {
+  position: absolute;
+  clip-path: inset(50%);
+}

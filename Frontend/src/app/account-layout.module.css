@@ -1,0 +1,31 @@
+/* The footer is at the lower edge of the screen when a page is short. */
+.frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+/* `width`, because a box with automatic margins does not fill a column by itself. */
+.page {
+  flex: 1;
+  width: 100%;
+  max-width: 28rem;
+  margin-inline: auto;
+  padding: 1rem 1rem 3rem;
+
+  @media (min-width: $sm) {
+    padding-top: 12vh;
+  }
+}
+
+.head {
+  margin-bottom: 1rem;
+}
+
+.panel {
+  padding: 1.25rem;
+
+  @media (min-width: $sm) {
+    padding: 2rem;
+  }
+}

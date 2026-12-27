@@ -1,0 +1,259 @@
+import {
+  Anchor,
+  Button,
+  Checkbox,
+  Container,
+  Group,
+  Paper,
+  Radio,
+  SegmentedControl,
+  Select,
+  SimpleGrid,
+  Skeleton,
+  Stack,
+  Switch,
+  Text,
+  Textarea,
+  TextInput,
+  Title,
+} from '@mantine/core';
+import { DatePicker, DateTimePicker } from '@mantine/dates';
+import { useForm } from '@mantine/form';
+import { IconCalendarOff } from '@tabler/icons-react';
+import { type ReactNode, useState } from 'react';
+import { AppError } from '../../src/api/app-error';
+import { Badge } from '../../src/shared/badge';
+import { categories } from '../../src/shared/category/categories';
+import { CategoryPicture } from '../../src/shared/category/category-picture';
+import { confirm } from '../../src/shared/confirm';
+import { DataTable } from '../../src/shared/data-table';
+import { Dialog } from '../../src/shared/dialog';
+import { Form } from '../../src/shared/form/form';
+import { maxLength, required, rules } from '../../src/shared/form/rules';
+import { PasswordField } from '../../src/shared/form/password-field';
+import { MemberAvatar } from '../../src/shared/member-avatar';
+import { Page } from '../../src/shared/page';
+import { Pager } from '../../src/shared/pager';
+import { ErrorPanel } from '../../src/shared/states/error-panel';
+import { StatePanel } from '../../src/shared/states/state-panel';
+import { toasts } from '../../src/shared/toasts';
+
+const failed = new AppError('server', { requestId: '0HNA7QK2M4T1C:0000002B' });
+
+/** Every shared part once, for the browser tests and for whoever builds a page. It is not in the build of the application. */
+export function Parts() {
+  return (
+    <Container component="main" size="lg" py="lg">
+      <Page title="Shared parts" description="What the pages are made of.">
+        <Stack gap="xl">
+          <Section title="Buttons and badges">
+            <Group>
+              <Button>Save</Button>
+              <Button variant="default">Cancel</Button>
+              <Button variant="subtle">Show more</Button>
+              <Button color="red">Delete</Button>
+              <Button disabled>Not now</Button>
+              <Anchor>A link</Anchor>
+            </Group>
+            <Group>
+              <Badge>Member</Badge>
+              <Badge tone="accent">3</Badge>
+              <Badge tone="danger">Canceled</Badge>
+            </Group>
+          </Section>
+          <Section title="Dialogs and messages">
+            <Dialogs />
+          </Section>
+          <Section title="Form">
+            <FieldsForm />
+          </Section>
+          <Section title="Other fields">
+            <SimpleGrid cols={{ base: 1, md: 2 }}>
+              <div>
+                <Checkbox label="Remember this" defaultChecked />
+                <Switch label="Mail me about my activities" defaultChecked />
+                <Radio.Group label="Reason">
+                  <Radio value="spam" label="Spam" />
+                  <Radio value="other" label="Something else" />
+                </Radio.Group>
+              </div>
+              <DatePicker defaultDate="2027-01-01" defaultValue="2027-01-14" />
+            </SimpleGrid>
+            <SegmentedControl
+              aria-label="Which activities"
+              data={['All', 'Going', 'Hosting']}
+              fullWidth
+            />
+          </Section>
+          <Section title="Table and pages">
+            <DataTable
+              label="Users"
+              rows={rows}
+              id={({ name }) => name}
+              columns={[
+                {
+                  label: 'Name',
+                  show: ({ name, photo }) => (
+                    <Group gap="sm" wrap="nowrap">
+                      <MemberAvatar name={name} photoId={photo} />
+                      <span>{name}</span>
+                    </Group>
+                  ),
+                },
+                { label: 'Email', show: ({ email }) => email },
+                { label: 'Role', show: ({ role }) => <Badge>{role}</Badge> },
+                { label: 'Comments', show: ({ comments }) => comments, align: 'end' },
+              ]}
+              actions={({ name }) => (
+                <Button variant="subtle" aria-label={`Edit ${name}`}>
+                  Edit
+                </Button>
+              )}
+            />
+            <Pager total={42} pageSize={20} />
+          </Section>
+          <Section title="Categories">
+            <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>
+              {categories.map((category) => (
+                <Stack key={category} gap="xs">
+                  <CategoryPicture category={category} shape="band" />
+                  <Group gap="sm">
+                    <CategoryPicture category={category} shape="tile" />
+                    {category}
+                  </Group>
+                </Stack>
+              ))}
+            </SimpleGrid>
+          </Section>
+          <Section title="States">
+            <SimpleGrid cols={{ base: 1, md: 2 }}>
+              <Paper>
+                <StatePanel
+                  icon={IconCalendarOff}
+                  title="No activities on this day"
+                  action={<Button>New activity</Button>}
+                >
+                  Pick another day, or plan something yourself.
+                </StatePanel>
+              </Paper>
+              <Paper>
+                <ErrorPanel error={failed} retry={() => undefined} />
+              </Paper>
+              <Paper>
+                <ErrorPanel error={new AppError('offline')} retry={() => undefined} />
+              </Paper>
+              <Paper>
+                <ErrorPanel error={new AppError('notFound')} />
+              </Paper>
+            </SimpleGrid>
+            <Skeleton height={68} />
+          </Section>
+        </Stack>
+      </Page>
+    </Container>
+  );
+}
+
+const rows = [
+  { name: 'Ava Moreno', email: 'ava@example.com', role: 'Admin', comments: 12, photo: 'ava' },
+  { name: 'Tom Adeyemi', email: 'tom@example.com', role: 'Member', comments: 4, photo: null },
+  {
+    name: 'Maximiliana Featherstonehaugh-Wolfeschlegelstein',
+    email: 'maximiliana.featherstonehaugh-wolfeschlegelstein@example.com',
+    role: 'Moderator',
+    comments: 1088,
+    photo: 'mia',
+  },
+];
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Stack component="section">
+      <Title order={2}>{title}</Title>
+      {children}
+    </Stack>
+  );
+}
+
+function FieldsForm() {
+  const form = useForm({
+    initialValues: { title: '', text: '', password: '', zone: 'Europe/Budapest', start: '' },
+    validate: {
+      title: rules(required('Enter a title.'), maxLength(100)),
+      start: (value: string | null) => (value ? null : 'Pick a day and a time.'),
+    },
+  });
+  return (
+    <Form
+      form={form}
+      submitLabel="Save"
+      actions={<Button variant="default">Cancel</Button>}
+      send={() => Promise.reject(failed)}
+    >
+      <TextInput label="Title" placeholder="Museum night" {...form.getInputProps('title')} />
+      <Textarea
+        label="Description (optional)"
+        description="At most 4000 characters"
+        autosize
+        minRows={3}
+        {...form.getInputProps('text')}
+      />
+      <SimpleGrid cols={{ base: 1, sm: 2 }}>
+        <DateTimePicker
+          label="Start"
+          defaultDate="2027-01-01"
+          valueFormat="ddd, MMM D, YYYY h:mm A"
+          {...form.getInputProps('start')}
+        />
+        <Select
+          label="Time zone"
+          searchable
+          data={['America/New_York', 'Asia/Tokyo', 'Europe/Budapest', 'Europe/London']}
+          {...form.getInputProps('zone')}
+        />
+      </SimpleGrid>
+      <PasswordField label="Password" {...form.getInputProps('password')} />
+    </Form>
+  );
+}
+
+function Dialogs() {
+  const [opened, setOpened] = useState(false);
+  const [answer, setAnswer] = useState<boolean>();
+  return (
+    <>
+      <Group>
+        <Button
+          variant="default"
+          onClick={() =>
+            void confirm({
+              title: 'Delete “Museum night”?',
+              text: 'The activity goes away with its comments, and the 12 people who are going get an email. This cannot be undone.',
+              confirm: 'Delete activity',
+              cancel: 'Keep it',
+              danger: true,
+            }).then(setAnswer)
+          }
+        >
+          Ask
+        </Button>
+        <Button variant="default" onClick={() => setOpened(true)}>
+          Open dialog
+        </Button>
+        <Button variant="default" onClick={() => toasts.done('Your changes are saved.')}>
+          Say done
+        </Button>
+        <Button variant="default" onClick={() => toasts.failed(failed)}>
+          Say failed
+        </Button>
+        {answer !== undefined && <Text role="status">Answer: {answer ? 'yes' : 'no'}</Text>}
+      </Group>
+      <Dialog title="Report this activity" opened={opened} onClose={() => setOpened(false)}>
+        <Stack>
+          <Textarea label="What is wrong?" minRows={4} autosize data-autofocus />
+          <Button onClick={() => setOpened(false)}>Send report</Button>
+        </Stack>
+      </Dialog>
+    </>
+  );
+}

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>%APP_NAME%</title>
+    <!-- The keyboard of a phone makes the page lower instead of covering it. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, interactive-widget=resizes-content"
+    />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="/src/assets/logo.svg" />
+    <!-- Sets light or dark before the first paint. A file, because the server allows no scripts in the page. -->
+    <script src="/color-scheme.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript
+      >%APP_NAME% needs JavaScript. Turn it on in your browser and reload the page.</noscript
+    >
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

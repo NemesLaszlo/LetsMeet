@@ -1,0 +1,133 @@
+# Frontend
+
+The React application of LetsMeet: React 19, Mantine 9, TanStack Query 5, React Router 8, Vite 8, TypeScript 6 in strict mode. The rules of
+the repository are in [../AGENTS.md](../AGENTS.md). This file says how the code here is written.
+
+## Commands
+
+Node `^24.15` or `>=26`. Run them in this folder.
+
+| Command | What |
+| --- | --- |
+| `npm ci` | installs the packages of the lock file |
+| `npm run dev` | development server on http://localhost:4230; `/api`, `/hubs` and `/health` go to http://localhost:5300 (`BACKEND` changes that) |
+| `npm run dev:mocks` | the same without a backend: answers come from `mocks.ts`. `MOCKS` holds a scenario, such as `{"user":"sam"}` |
+| `npm run build` | production build in `dist/`; it must not print a warning |
+| `npm run typecheck`, `npm run lint`, `npm run format:check` | TypeScript, ESLint without a warning, Prettier (`npm run format` writes) |
+| `npm test` | unit tests (Vitest, `*.test.ts(x)` next to the code) |
+| `npm run e2e` | Playwright at four sizes against `dist/`, so **build first**. With `SCREENSHOTS=<folder>` it also writes the pictures |
+
+`PORT` moves the development server and the browser tests (4231) to a free port, so several copies of the repository can run at once.
+Playwright needs its browser once: `npx playwright install chromium`.
+
+http://localhost:4230/e2e/parts/ shows every shared part on one page.
+
+## Where things are
+
+| Path | What |
+| --- | --- |
+| `src/api/` | the way to the server. `server.ts` is written by hand until the generated client replaces it, see below |
+| `src/app/` | the frame: routes, who may open them, header, menus, `navigation.ts` |
+| `src/features/<name>/` | the pages, with `routes.tsx`, `mocks.ts` and tests of their own |
+| `src/shared/` | what more than one feature uses. `brand.ts` has the name and the start page, `paths.ts` every address |
+| `src/theme/` | colors and sizes of all Mantine components |
+| `src/mocks/` | the stand-in for the server in tests: people, scenarios. Not in the build |
+| `e2e/` | browser tests; `support.ts` has the checks that every page has to pass |
+
+A feature imports from `api`, `shared` and itself, never from another feature or from `app`. ESLint checks that.
+
+### Who changes which file
+
+Several people build features at the same time, so a feature is built in its own files only:
+
+| Feature | Folder in `src/features/` | Browser tests |
+| --- | --- | --- |
+| Signing in, registration, password | `account/`, without `own/` | `e2e/account.spec.ts` |
+| Own account | `account/own/` | `e2e/own-account.spec.ts` |
+| Activities | `activities/` | `e2e/activities.spec.ts` |
+| Comments | `comments/` | `e2e/comments.spec.ts`, new |
+| Members, photos | `members/`, `photos/` | `e2e/members.spec.ts` |
+| Moderation | `moderation/` | `e2e/moderation.spec.ts` |
+| Users | `admin/users/` | `e2e/users.spec.ts` |
+| Administration | `admin/`, without `users/` | `e2e/admin.spec.ts` |
+
+Its demo data is in its folder too, in `mocks.ts` or a file next to it. The addresses, the navigation, the list of routes and the people of the
+demo data (`src/mocks/people.ts`) are complete, and belong to the frame with `e2e/frame.spec.ts`, `e2e/parts.spec.ts` and this guide. Somebody
+who needs a change there, or a new shared part, asks for it instead of making it in the same change.
+
+## Add a page
+
+1. Take its address from `src/shared/paths.ts`.
+2. Write the page in the folder of its feature, exported as `Component`, with everything inside `<Page title="…">`. The title is there in every
+   state, also while the data loads.
+3. Name it in the `routes.tsx` of the feature with `lazy: () => import('./my-page')`. The six administration pages and the moderation pages
+   are behind their role already.
+4. Give it a unit test with `openApp('/its/address', { user: 'bob' })` from `src/mocks/render.tsx`, and correct its line in the
+   `pages.test.tsx` of the feature when the title is no longer the one of the empty page.
+5. Give it a line in `checkPages([...])` in the browser tests of the feature. This checks the heading, errors in the console, sideways
+   scrolling, targets of 44 pixels and axe, in light and dark at four sizes.
+6. Look at the pictures, light and dark. The tests do not see that something is ugly.
+
+## Add an area of data
+
+1. Use the generated client and its query options. Do not write a type or a `fetch` by hand.
+2. The first part of a query key is the area, such as `['activities', …]`. Only data that is the same for everybody, signed in or not,
+   starts with `publicData`. Everything else is thrown away when the person changes.
+3. Put answers into the `mocks.ts` of the feature. They start with `*/api/…`, and can read and change `world`.
+4. Show the data with `<QueryView query loading>`: it handles loading, errors with "Try again", offline and "not found". `loading` gets
+   skeletons in the shape of the content, and an empty list shows a `<StatePanel>` with the next step.
+5. Filters, tabs and page numbers live in the address (`useSearchParams`, `usePageNumber`), so a reload and the back button work.
+6. After a change, `invalidateQueries` the keys that show it. Closing a report also invalidates `openReportsQuery`.
+7. Test the page in its four states, with `broken: [{ path: '/api/…', how: 500 }]`, `'offline'` and `'hang'` in the scenario.
+
+## Shared parts
+
+| Part | Use |
+| --- | --- |
+| `<Page title description actions>` | the frame of every page, with its one `<h1>` and the title of the tab |
+| `<Form form send submitLabel>` | every form, with `useForm` of Mantine. Errors of the server land at their fields, the others above the button. `fieldOfCode` names the field of a code such as `UserNameTaken` |
+| `<PasswordField>` | every field for a password, instead of `PasswordInput` of Mantine |
+| `form/rules.ts` | `required`, `optional`, `maxLength`, `email`, `newUserName`, `newPassword`, put together with `rules(…)` |
+| `useAction(action)` | a click that asks the server, such as "Join": ignores more clicks while it runs, shows what failed |
+| `confirm({ title, text, confirm, danger })` | asks before something is lost; resolves to `true` or `false` |
+| `<Dialog title opened onClose>` | a dialog with a form; it fills the screen of a phone |
+| `toasts.done(text)`, `toasts.failed(error)` | a short message. A success disappears, an error stays until it is closed |
+| `<QueryView>`, `<StatePanel>`, `<ErrorPanel>` | the states of a page |
+| `<DataTable>`, `<Pager>` | rows with several values, as cards on a phone; pages of a list |
+| `DatePicker`, `DateTimePicker`, `TimePicker` of `@mantine/dates` | the theme gives them their sizes, names and AM/PM. Import them in the page that needs them, because they are large |
+| `<Badge tone>`, `<MemberAvatar>`, `<CategoryPicture>` | the one badge, the photo or first letters of a member, the drawing of a category |
+| `useUser()`, `hasRole(user, role)` | who is signed in. An administrator is also a moderator |
+
+## Rules that are easy to break
+
+- **One place notices that nobody is signed in**: `RequireSignedIn`. A 401 means that the session has ended and nothing else. Do not lead to
+  the sign-in page from anywhere else; after deleting the account call `endSession(client, { left: true })`.
+- **Return addresses go through `safePath`.** A link must not lead to another site after signing in.
+- **Data that is loaded again never replaces typed text.** Render the form inside `<QueryView>` with `initialValues` from the data and a
+  `key` with the id. Never call `setValues` in an effect.
+- **Days and times.** A day without a time is `yyyy-MM-dd` text from the field to the server. `new Date('2027-01-05')` is midnight in UTC, which
+  is the day before in America. The start of an activity goes to the server as local time with its zone.
+- **Every item of a list that can be pressed is a component of its own** with its own `useAction`.
+- **The focus never gets lost.** Use `aria-disabled` instead of `disabled` on a button that was just pressed. When an item is removed from a list,
+  move the focus to its neighbor or to the heading.
+- `crypto.randomUUID` is missing without HTTPS. Use `crypto.getRandomValues` for ids that the browser makes.
+- Errors are `AppError`. Its `message` can be shown as it is. Do not write `catch` blocks with texts of their own.
+
+## Look
+
+- Gray surfaces. Navy for the main action and links, teal for small marks. The gradient is in the logo and in the line under the header only.
+- Colors come from the variables of Mantine and `--app-page`, `--app-line`, `--app-accent`, never as a value in a component. Teal under
+  white text has too little contrast. `theme.test.ts` checks the text colors.
+- Sizes come from the theme: fields and buttons are 44 pixels high at every size.
+- CSS modules, starting at 360 pixels and growing with `@media (min-width: $sm)`; `$md` and `$lg` are the next two sizes.
+- Nothing is fixed to the bottom of the screen, and nothing needs hovering.
+- No controls of the browser and no stars at labels. A field that may stay empty says "(optional)".
+- American spelling. Say what happened and what to do next. Pictures of people are drawn, never photos.
+
+## Until the server has its contract
+
+`src/api/server.ts` is the one place that the generated client replaces. It holds the calls of the frame and of the sign-in page, written after
+the plan and the account library, and nothing has checked them against a server. `src/api/request.ts` shows the two rules that the generated
+client has to get: no answer is the error `offline`, and a refused one goes through `errorFromAnswer`.
+
+Pages that show "Not built yet" have their address, title and navigation already. `NotBuiltYet` goes away with the last one.
