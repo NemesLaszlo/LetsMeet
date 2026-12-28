@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
-using LetsMeet.Database;
+using LetsMeet.Common.Settings;
 using LetsMeet.Services.Comments.Hubs;
 using LetsMeet.Services.Comments.Models.DTOs;
 using LetsMeet.Services.Email.Services;
@@ -25,12 +25,12 @@ public class LiveTests
     [OneTimeSetUp]
     public static void NeedServers() => LiveServers.Need();
 
-    [TestCase(DbType.Postgres, null)]
-    [TestCase(DbType.Postgres, "app")]
-    [TestCase(DbType.SqlServer, null)]
-    [TestCase(DbType.SqlServer, "app")]
-    [TestCase(DbType.MySql, null)]
-    public async Task Servers_that_start_together_share_a_database(DbType type, string? schema)
+    [TestCase(InternalDbType.Postgres, null)]
+    [TestCase(InternalDbType.Postgres, "app")]
+    [TestCase(InternalDbType.MsSql, null)]
+    [TestCase(InternalDbType.MsSql, "app")]
+    [TestCase(InternalDbType.MySql, null)]
+    public async Task Servers_that_start_together_share_a_database(InternalDbType type, string? schema)
     {
         await using var database = new TestEngineDatabase(type, schema);
         await using var one = new TestApp(database.Settings);
@@ -73,9 +73,9 @@ public class LiveTests
     [Test]
     public async Task Files_go_to_MinIO([Values("", "a/folder")] string folder)
     {
-        await using var app = new TestApp(("FileStorage:Type", "Minio"), ("FileStorage:Minio:Endpoint", "127.0.0.1:33900"),
-            ("FileStorage:Minio:UseSsl", "false"), ("FileStorage:Minio:AccessKey", "letsmeet"), ("FileStorage:Minio:SecretKey", "LetsMeet_1"),
-            ("FileStorage:Minio:Bucket", _name.Replace('_', '-')), ("FileStorage:Minio:Folder", folder));
+        await using var app = new TestApp(("FileStorage:Type", "Minio"), ("FileStorage:Minio:HostAndPort", "127.0.0.1:33900"),
+            ("FileStorage:Minio:UseSSL", "false"), ("FileStorage:Minio:AccessKey", "letsmeet"), ("FileStorage:Minio:SecretKey", "LetsMeet_1"),
+            ("FileStorage:Minio:BucketName", _name.Replace('_', '-')), ("FileStorage:Minio:RootPath", folder));
         await checkStoreAsync(app);
     }
 
@@ -85,17 +85,17 @@ public class LiveTests
         // The account and the key are the public ones of the emulator.
         await using var app = new TestApp(("FileStorage:Type", "AzureBlob"), ("FileStorage:AzureBlob:AccountName", "devstoreaccount1"),
             ("FileStorage:AzureBlob:AccountKey", "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw=="),
-            ("FileStorage:AzureBlob:Endpoint", "http://127.0.0.1:33100/devstoreaccount1"),
-            ("FileStorage:AzureBlob:Container", _name.Replace('_', '-')), ("FileStorage:AzureBlob:Folder", folder));
+            ("FileStorage:AzureBlob:Url", "http://127.0.0.1:33100/devstoreaccount1"),
+            ("FileStorage:AzureBlob:ContainerName", _name.Replace('_', '-')), ("FileStorage:AzureBlob:RootPath", folder));
         await checkStoreAsync(app);
     }
 
     [Test]
     public async Task A_store_that_refuses_the_key_is_degraded()
     {
-        await using var app = new TestApp(("FileStorage:Type", "Minio"), ("FileStorage:Minio:Endpoint", "127.0.0.1:33900"),
-            ("FileStorage:Minio:UseSsl", "false"), ("FileStorage:Minio:AccessKey", "letsmeet"), ("FileStorage:Minio:SecretKey", "wrong"),
-            ("FileStorage:Minio:Bucket", "any"));
+        await using var app = new TestApp(("FileStorage:Type", "Minio"), ("FileStorage:Minio:HostAndPort", "127.0.0.1:33900"),
+            ("FileStorage:Minio:UseSSL", "false"), ("FileStorage:Minio:AccessKey", "letsmeet"), ("FileStorage:Minio:SecretKey", "wrong"),
+            ("FileStorage:Minio:BucketName", "any"));
         var ready = await app.CreateClient().GetAsync("/health/ready");
         Assert.That(ready.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(await ready.Content.ReadAsStringAsync(), Does.Contain("\"files\":\"Degraded\""));
@@ -104,8 +104,8 @@ public class LiveTests
     [Test]
     public async Task A_mail_arrives()
     {
-        await using var app = new TestApp(("EmailSettings:Host", "127.0.0.1"), ("EmailSettings:Port", "33025"),
-            ("EmailSettings:SenderAddress", "no-reply@example.com"), ("HttpSettings:PublicUrl", "https://meet.example.com"));
+        await using var app = new TestApp(("EmailSettings:SmtpHost", "127.0.0.1"), ("EmailSettings:SmtpPort", "33025"),
+            ("EmailSettings:FromEmail", "no-reply@example.com"), ("HttpSettings:PublicUrl", "https://meet.example.com"));
         Assert.That(await app.Services.GetRequiredService<IEmailSender>().SendAsync(new("ada@example.com", _name, "Hello"), CancellationToken.None), Is.True);
         using var inbox = new HttpClient { BaseAddress = new Uri("http://127.0.0.1:33080") };
         Assert.That(async () => (await inbox.GetFromJsonAsync<JsonNode>("/api/messages?pageSize=100"))!["results"]!.AsArray().Select(m => (string?)m!["subject"]),

@@ -1,5 +1,5 @@
 using CommonLibraries;
-using LetsMeet.Database;
+using LetsMeet.Common.Settings;
 using LetsMeet.Services.Activities.Models;
 using LetsMeet.Services.Activities.Models.DTOs;
 using LetsMeet.Services.Members.Models.Follows;
@@ -10,7 +10,7 @@ namespace LetsMeet.Tests.Activities;
 /// <summary>What the lists show, to whom.</summary>
 [TestFixtureSource(typeof(TestEngines), nameof(TestEngines.All))]
 [Parallelizable(ParallelScope.Self)]
-public sealed class ActivityListTests(DbType type)
+public sealed class ActivityListTests(InternalDbType type)
 {
     private static readonly DateTime now = TwoServers.Start.UtcDateTime;
 

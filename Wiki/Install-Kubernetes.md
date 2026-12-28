@@ -145,7 +145,7 @@ the chart, and all others go under `settings`, with the names of [`appsettings.j
 ```yaml
 mail:
   host: smtp.example.com
-  senderAddress: no-reply@example.com
+  fromEmail: no-reply@example.com
 settings:
   Serilog:
     MinimumLevel:
@@ -158,8 +158,8 @@ settings:
 1. Write them into a file `secrets.env`, one in each line:
 
    ```
-   EmailSettings__User=letsmeet
-   EmailSettings__Password=...
+   EmailSettings__SmtpUser=letsmeet
+   EmailSettings__SmtpPassword=...
    ```
 
 2. Make the Secret, and delete the file:
@@ -223,7 +223,7 @@ Some of the lines behind `The chart refuses these values:`
 | `ingress.enabled is true, but publicUrl is empty` | LetsMeet has to know its address |
 | `ingress.enabled is true, but trustedProxies is empty` | all visitors would look like one, and wrong passwords of one would lock out the others |
 | `mail.host is set, but publicUrl is empty` | the links in the mails begin with it |
-| `DatabaseSettings__ConnectionString is a secret` | it belongs into a Secret |
+| `ConnectionStrings__InternalDb is a secret` | it belongs into a Secret |
 
 ## In detail
 
@@ -244,7 +244,7 @@ They are called like the installation, the first `letsmeet` in `helm install`.
 | Value | Default | Description |
 |---|---|---|
 | `replicas` | `1` | the number of servers |
-| `database.type` | `Sqlite` | `Sqlite`, `Postgres`, `SqlServer` or `MySql`. The last three need `DatabaseSettings__ConnectionString` in a Secret |
+| `database.type` | `Sqlite` | `Sqlite`, `MsSql`, `Postgres` or `MySql`. The last three need `ConnectionStrings__InternalDb` in a Secret |
 | `cache.type` | `InMemory` | `InMemory` or `Redis` |
 | `files.type` | `Physical` | where the pictures are. `Physical` is the volume |
 | `data.size` | `10Gi` | the size of the volume. It can grow later if the storage allows it, and never shrink |

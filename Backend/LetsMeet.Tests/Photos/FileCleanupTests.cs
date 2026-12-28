@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using LetsMeet.Common;
-using LetsMeet.Database;
+using LetsMeet.Common.Settings;
 using LetsMeet.Services.FileStorage.Models;
 using LetsMeet.Services.FileStorage.Services;
 using LetsMeet.Services.Members.Models.Photos;
@@ -20,7 +20,7 @@ public sealed class FileCleanupTests
     public async Task What_a_request_could_not_delete_is_deleted_later()
     {
         using var folder = new TempFolder();
-        await using var servers = await PhotoCalls.StartAsync(DbType.Sqlite, folder);
+        await using var servers = await PhotoCalls.StartAsync(InternalDbType.Sqlite, folder);
         var ada = await servers.SignUpAsync();
         var (first, second) = (await ada.AddPhotoAsync(), await ada.AddPhotoAsync());
         using (new AwayStore(folder))
@@ -41,7 +41,7 @@ public sealed class FileCleanupTests
     public async Task What_a_server_left_is_deleted_when_the_next_one_starts()
     {
         using var folder = new TempFolder();
-        await using var servers = await PhotoCalls.StartAsync(DbType.Sqlite, folder);
+        await using var servers = await PhotoCalls.StartAsync(InternalDbType.Sqlite, folder);
         var (member, photo) = (Guid.NewGuid(), Guid.NewGuid());
         Directory.CreateDirectory(folder.PathOf($"photos/{member}/{photo}"));
         await File.WriteAllTextAsync(folder.PathOf($"photos/{member}/{photo}/full.webp"), "left");
@@ -63,7 +63,7 @@ public sealed class FileCleanupTests
     {
         using var folder = new TempFolder();
         var log = new ConcurrentQueue<string>();
-        await using var servers = await PhotoCalls.StartAsync(DbType.Sqlite, folder, s => s.AddSingleton<ILoggerFactory>(new ListLoggerFactory(log)));
+        await using var servers = await PhotoCalls.StartAsync(InternalDbType.Sqlite, folder, s => s.AddSingleton<ILoggerFactory>(new ListLoggerFactory(log)));
         var ada = await servers.SignUpAsync();
         var photo = await ada.AddPhotoAsync();
         using (new AwayStore(folder))
@@ -85,7 +85,7 @@ public sealed class FileCleanupTests
     {
         using var folder = new TempFolder();
         var store = new StoreThatBreaks();
-        await using var servers = await PhotoCalls.StartAsync(DbType.Sqlite, folder, store.Add);
+        await using var servers = await PhotoCalls.StartAsync(InternalDbType.Sqlite, folder, store.Add);
         var ada = await servers.SignUpAsync();
         store.IsBroken = true;
         Assert.That(await ada.UploadAsync(), Is.EqualTo("503 FileStoreUnavailable"));

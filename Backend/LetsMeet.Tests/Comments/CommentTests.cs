@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using LetsMeet.Common.Authorization;
-using LetsMeet.Database;
+using LetsMeet.Common.Settings;
 using LetsMeet.Services.Comments.Models;
 using LetsMeet.Tests.Infrastructure;
 using LetsMeet.Tests.Tables;
@@ -12,7 +12,7 @@ namespace LetsMeet.Tests.Comments;
 /// <summary>Writing, reading and removing comments, one after the other.</summary>
 [TestFixtureSource(typeof(TestEngines), nameof(TestEngines.All))]
 [Parallelizable(ParallelScope.Self)]
-public sealed class CommentTests(DbType type)
+public sealed class CommentTests(InternalDbType type)
 {
     private TwoServers _servers = null!;
 

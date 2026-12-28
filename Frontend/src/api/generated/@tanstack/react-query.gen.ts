@@ -39,6 +39,24 @@ const createQueryKey = <TOptions extends Options>(id: string, options?: TOptions
     return [params];
 };
 
+export const appGetInfoQueryKey = (options?: Options<AppGetInfoData>) => createQueryKey('appGetInfo', options);
+
+/**
+ * The name and the version of the application, and what the server allows.
+ */
+export const appGetInfoOptions = (options?: Options<AppGetInfoData>) => queryOptions<AppGetInfoResponse, AppGetInfoError, AppGetInfoResponse, ReturnType<typeof appGetInfoQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await appGetInfo({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: appGetInfoQueryKey(options)
+});
+
 export const activitiesListQueryKey = (options?: Options<ActivitiesListData>) => createQueryKey('activitiesList', options);
 
 /**
@@ -389,24 +407,6 @@ export const timeZonesListOptions = (options?: Options<TimeZonesListData>) => qu
         return data;
     },
     queryKey: timeZonesListQueryKey(options)
-});
-
-export const appGetInfoQueryKey = (options?: Options<AppGetInfoData>) => createQueryKey('appGetInfo', options);
-
-/**
- * The name and the version of the application, and what the server allows.
- */
-export const appGetInfoOptions = (options?: Options<AppGetInfoData>) => queryOptions<AppGetInfoResponse, AppGetInfoError, AppGetInfoResponse, ReturnType<typeof appGetInfoQueryKey>>({
-    queryFn: async ({ queryKey, signal }) => {
-        const { data } = await appGetInfo({
-            ...options,
-            ...queryKey[0],
-            signal,
-            throwOnError: true
-        });
-        return data;
-    },
-    queryKey: appGetInfoQueryKey(options)
 });
 
 export const commentsListQueryKey = (options: Options<CommentsListData>) => createQueryKey('commentsList', options);

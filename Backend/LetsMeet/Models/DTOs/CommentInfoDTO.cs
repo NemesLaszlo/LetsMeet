@@ -1,6 +1,6 @@
 using LetsMeet.Common.Settings;
 
-namespace LetsMeet.Services.App.Models.DTOs;
+namespace LetsMeet.Models.DTOs;
 
 /// <summary>How the pages connect to the hub of the comments.</summary>
 public class CommentInfoDTO

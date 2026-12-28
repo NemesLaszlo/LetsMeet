@@ -693,6 +693,31 @@ export type UpdateMemberDto = {
     notifyByEmail: boolean;
 };
 
+export type AppGetInfoData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/app';
+};
+
+export type AppGetInfoErrors = {
+    /**
+     * Any error
+     */
+    default: ErrorResponseDto;
+};
+
+export type AppGetInfoError = AppGetInfoErrors[keyof AppGetInfoErrors];
+
+export type AppGetInfoResponses = {
+    /**
+     * OK
+     */
+    200: AppInfoDto;
+};
+
+export type AppGetInfoResponse = AppGetInfoResponses[keyof AppGetInfoResponses];
+
 export type ActivitiesListData = {
     body?: never;
     path?: never;
@@ -1049,31 +1074,6 @@ export type TimeZonesListResponses = {
 };
 
 export type TimeZonesListResponse = TimeZonesListResponses[keyof TimeZonesListResponses];
-
-export type AppGetInfoData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/app';
-};
-
-export type AppGetInfoErrors = {
-    /**
-     * Any error
-     */
-    default: ErrorResponseDto;
-};
-
-export type AppGetInfoError = AppGetInfoErrors[keyof AppGetInfoErrors];
-
-export type AppGetInfoResponses = {
-    /**
-     * OK
-     */
-    200: AppInfoDto;
-};
-
-export type AppGetInfoResponse = AppGetInfoResponses[keyof AppGetInfoResponses];
 
 export type CommentsListData = {
     body?: never;

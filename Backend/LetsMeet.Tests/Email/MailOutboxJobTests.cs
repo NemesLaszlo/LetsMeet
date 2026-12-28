@@ -1,4 +1,4 @@
-using LetsMeet.Database;
+using LetsMeet.Common.Settings;
 using LetsMeet.Services.Email.Settings;
 using LetsMeet.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,7 +12,7 @@ public sealed class MailOutboxJobTests
     public async Task The_job_sends_by_itself()
     {
         using var smtp = new SmtpStandIn();
-        await using var servers = await TwoServers.StartAsync(DbType.Sqlite,
+        await using var servers = await TwoServers.StartAsync(InternalDbType.Sqlite,
             addServices: services => services.Configure<MailOutboxSettings>(job => job.Enabled = true), settings: MailCalls.SettingsFor(smtp));
         await servers.AddMailsAsync(MailCalls.Row((await servers.AddAccountAsync("ada")).Id));
         _ = servers.ServicesOf(0);
@@ -29,7 +29,7 @@ public sealed class MailOutboxJobTests
     [Test]
     public async Task Without_a_mail_server_only_what_is_over_goes()
     {
-        await using var servers = await TwoServers.StartAsync(DbType.Sqlite, withMail: false);
+        await using var servers = await TwoServers.StartAsync(InternalDbType.Sqlite, withMail: false);
         var ada = await servers.AddAccountAsync("ada");
         await servers.AddMailsAsync(MailCalls.Row(ada.Id, "Coffee"), MailCalls.Row(ada.Id, "Tea", startsAt: TwoServers.Start.UtcDateTime));
         await servers.SendMailsAsync(0);

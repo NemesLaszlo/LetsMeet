@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using LetsMeet.Database;
+using LetsMeet.Common.Settings;
 using LetsMeet.Services.Comments.Hubs;
 using LetsMeet.Tests.Infrastructure;
 using Microsoft.AspNetCore.Http.Connections;
@@ -20,7 +20,7 @@ public sealed class CommentSenderTests
     public async Task With_a_Redis_that_never_answers_a_comment_is_stored_soon_and_the_next_one_does_not_wait()
     {
         await using var gate = new RedisGate(isOpen: false);
-        await using var servers = await TwoServers.StartAsync(DbType.Sqlite, settings: gate.Settings);
+        await using var servers = await TwoServers.StartAsync(InternalDbType.Sqlite, settings: gate.Settings);
         var ada = servers.BrowserAt(0, (await servers.SignUpAsync()).Id);
         var activity = await servers.AddActivityAsync();
         await ada.ListAsync(activity); // the start of the application does not count
@@ -72,7 +72,7 @@ public sealed class CommentSenderTests
     }
 
     private static Task<TwoServers> startAsync(HubLifetimeManager<CommentsHub> connections) =>
-        TwoServers.StartAsync(DbType.Sqlite, addServices: services => services.AddSingleton(connections));
+        TwoServers.StartAsync(InternalDbType.Sqlite, addServices: services => services.AddSingleton(connections));
 
     /// <summary>Takes the place of the one that sends through Redis.</summary>
     private sealed class BrokenRedis : HubLifetimeManager<CommentsHub>

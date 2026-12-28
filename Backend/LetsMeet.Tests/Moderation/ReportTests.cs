@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using LetsMeet.Database;
+using LetsMeet.Common.Settings;
 using LetsMeet.Services.Moderation.Models;
 using LetsMeet.Tests.Activities;
 using LetsMeet.Tests.Comments;
@@ -13,7 +13,7 @@ namespace LetsMeet.Tests.Moderation;
 /// <summary>What members report.</summary>
 [TestFixtureSource(typeof(TestEngines), nameof(TestEngines.All))]
 [Parallelizable(ParallelScope.Self)]
-public sealed class ReportTests(DbType type)
+public sealed class ReportTests(InternalDbType type)
 {
     private readonly TempFolder _files = new();
     private TwoServers _servers = null!;

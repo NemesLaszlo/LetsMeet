@@ -1,6 +1,5 @@
 using System.Threading.Channels;
 using LetsMeet.Common.Settings;
-using LetsMeet.Database;
 using LetsMeet.Services.Email.Models;
 using LetsMeet.Services.Email.Services;
 using LetsMeet.Services.Email.Settings;
@@ -14,7 +13,7 @@ namespace LetsMeet.Tests.Email;
 [TestFixtureSource(typeof(TestEngines), nameof(TestEngines.All))]
 [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
 [Parallelizable(ParallelScope.Self)]
-public sealed class OutboxRaceTests(DbType type) : IAsyncDisposable
+public sealed class OutboxRaceTests(InternalDbType type) : IAsyncDisposable
 {
     private static readonly TimeSpan patience = TimeSpan.FromSeconds(60);
 

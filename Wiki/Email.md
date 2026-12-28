@@ -57,10 +57,10 @@ Ask your mail provider or your administrator for the values for **SMTP**, the la
 Then enter them and restart LetsMeet:
 
 ```
-EmailSettings__Host=smtp.example.com
-EmailSettings__User=letsmeet@example.com
-EmailSettings__Password=...
-EmailSettings__SenderAddress=letsmeet@example.com
+EmailSettings__SmtpHost=smtp.example.com
+EmailSettings__SmtpUser=letsmeet@example.com
+EmailSettings__SmtpPassword=...
+EmailSettings__FromEmail=letsmeet@example.com
 HttpSettings__PublicUrl=https://letsmeet.example.com
 ```
 
@@ -71,14 +71,14 @@ without it, except in the environment `Development`.
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
-| `EmailSettings:Host` | text | empty | The mail server. Empty: no mails |
-| `EmailSettings:Port` | number | `587` | `465` is for servers that are encrypted from the start |
+| `EmailSettings:SmtpHost` | text | empty | The mail server. Empty: no mails |
+| `EmailSettings:SmtpPort` | number | `587` | `465` is for servers that are encrypted from the start |
 | `EmailSettings:Encryption` | choice | `Auto` | `Auto`, `StartTls`, `Tls` or `None`, see [below](#encryption) |
-| `EmailSettings:User` | text | empty | The login at the server. Empty for a server that needs none |
-| `EmailSettings:Password` | text | empty | Required with `User`. A secret |
-| `EmailSettings:SenderAddress` | text | empty | Required with `Host`. The address people see as the sender |
-| `EmailSettings:SenderName` | text | `LetsMeet` | The name next to it |
-| `HttpSettings:PublicUrl` | address | empty | Required with `Host`. The address of LetsMeet |
+| `EmailSettings:SmtpUser` | text | empty | The login at the server. Empty for a server that needs none |
+| `EmailSettings:SmtpPassword` | text | empty | Required with `SmtpUser`. A secret |
+| `EmailSettings:FromEmail` | text | empty | Required with `SmtpHost`. The address people see as the sender |
+| `EmailSettings:FromName` | text | `LetsMeet` | The name next to it |
+| `HttpSettings:PublicUrl` | address | empty | Required with `SmtpHost`. The address of LetsMeet |
 
 They apply after a restart.
 
@@ -94,7 +94,7 @@ They apply after a restart.
 | What you see | Why, and what to do |
 |---|---|
 | No mail arrives, and the log says that the login was refused | wrong user or password. Many providers need an app password |
-| The log says that the sender was refused | `SenderAddress` has to be an address that this login may use |
+| The log says that the sender was refused | `FromEmail` has to be an address that this login may use |
 | No answer from the server | the port is wrong, or a firewall is in between. Many hosting companies block port 25 |
 | Mails arrive in the spam folder | the domain of the sender does not say that this server may send for it. Ask whoever looks after the domain for the entries SPF, DKIM and DMARC |
 | Password mails arrive, mails about activities do not | the person has not confirmed the address, or has switched these mails off |

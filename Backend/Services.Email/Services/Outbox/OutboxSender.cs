@@ -200,7 +200,8 @@ internal sealed class OutboxSender(IEmailDbContext db, IEmailSender sender, IMai
     private Task<Guid[]> findLateOnesAsync(CancellationToken cancelToken)
     {
         var at = now;
-        return due(at).Where(m => m.StartsAt <= at).Select(m => m.Id).Take(BatchSize).ToArrayAsync(cancelToken);
+        return due(at).Where(m => m.StartsAt <= at).OrderBy(m => m.StartsAt).ThenBy(m => m.Id)
+            .Select(m => m.Id).Take(BatchSize).ToArrayAsync(cancelToken);
     }
 
     /// <summary>Mails that no server is sending and that do not wait for their next try.</summary>

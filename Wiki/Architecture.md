@@ -55,10 +55,10 @@ switches the mails off. So somebody who comes in from the company directory for 
 
 | What | Where | Without a setting |
 |---|---|---|
-| Activities, comments, members, accounts, sessions, mails that wait | database | SQLite, the file `letsmeet.db` in the data folder |
-| Photos and the logo | file store | the folder `files` in the data folder |
+| Activities, comments, members, accounts, sessions, mails that wait | database | SQLite, the file `database.db` in the data folder |
+| Photos and the logo | file store | the folder `FileStorage` in the data folder |
 | Copies for speed | cache | the memory of the server |
-| Log files | log folder | the folder `logs` in the data folder |
+| Log files | log folder | the folder `Logs` in the data folder |
 | Settings | `appsettings.json` and environment variables. Some can be changed on the settings page and are then in the database | the values in the file |
 
 Files are never in the database, and nobody reads the store directly. Every file goes through the application, which checks who is asking.

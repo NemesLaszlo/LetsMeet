@@ -1,4 +1,4 @@
-using LetsMeet.Database;
+using LetsMeet.Common.Settings;
 using LetsMeet.Tests.Activities;
 using LetsMeet.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +8,7 @@ namespace LetsMeet.Tests.Comments;
 /// <summary>What happens when people write and remove at the same moment, on two servers.</summary>
 [TestFixtureSource(typeof(TestEngines), nameof(TestEngines.All))]
 [Parallelizable(ParallelScope.Self)]
-public sealed class CommentRaceTests(DbType type)
+public sealed class CommentRaceTests(InternalDbType type)
 {
     // One time can go well by chance.
     private const int Times = 8;

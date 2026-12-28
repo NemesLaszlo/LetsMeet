@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using LetsMeet.Database;
+using LetsMeet.Common.Settings;
 using LetsMeet.Services.Email.Settings;
 using LetsMeet.Services.Members.Models.Members;
 using LetsMeet.Tests.Activities;
@@ -13,7 +13,7 @@ namespace LetsMeet.Tests.Email;
 [TestFixtureSource(typeof(TestEngines), nameof(TestEngines.All))]
 [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
 [Parallelizable(ParallelScope.Self)]
-public sealed class OutboxTests(DbType type) : IAsyncDisposable
+public sealed class OutboxTests(InternalDbType type) : IAsyncDisposable
 {
     private readonly ConcurrentQueue<string> _log = new();
     private readonly SmtpStandIn _smtp = new();

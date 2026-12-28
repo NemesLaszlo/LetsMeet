@@ -1,4 +1,4 @@
-using LetsMeet.Database;
+using LetsMeet.Common.Settings;
 using LetsMeet.Services.Members.Models.Members.DTOs;
 using LetsMeet.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +8,7 @@ namespace LetsMeet.Tests.Photos;
 /// <summary>What happens when a member does several things at the same moment, on two servers.</summary>
 [TestFixtureSource(typeof(TestEngines), nameof(TestEngines.All))]
 [Parallelizable(ParallelScope.Self)]
-public sealed class PhotoRaceTests(DbType type)
+public sealed class PhotoRaceTests(InternalDbType type)
 {
     // One time can go well by chance.
     private const int Times = 8;

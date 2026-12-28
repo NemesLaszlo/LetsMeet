@@ -1,4 +1,4 @@
-namespace LetsMeet.Services.App.Models.DTOs;
+namespace LetsMeet.Models.DTOs;
 
 /// <summary>What members can upload, so that a page can refuse a file before it is sent.</summary>
 public class PhotoInfoDTO

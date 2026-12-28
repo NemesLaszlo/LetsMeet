@@ -16,8 +16,6 @@ depends on [how you installed it](Install.md). This command shows all the others
 
 | Way | Command |
 |---|---|
-| Windows, in a PowerShell that was started as administrator | `& 'C:\Program Files\LetsMeet\LetsMeet.exe' help` |
-| Linux | `sudo sh -c 'cd /var/lib/letsmeet && runuser -u letsmeet -- /opt/letsmeet/LetsMeet help'` |
 | Docker, in the folder `Docker` | `docker compose exec app dotnet LetsMeet.dll help` |
 | Kubernetes | `kubectl exec deployment/letsmeet --namespace letsmeet -- dotnet LetsMeet.dll help` |
 | From the source code, in the folder `Backend/` | `dotnet run --project LetsMeet -- help` |
@@ -38,6 +36,9 @@ LetsMeet to be stopped, use this with Docker, after `docker compose stop`:
 ```bash
 docker compose run --rm app database copy --help
 ```
+
+On Kubernetes, start the pod `letsmeet-backup` as in steps 1 and 2 of [the backup](Upgrade-and-Backup.md#kubernetes), and write `letsmeet-backup` in
+place of `deployment/letsmeet`.
 
 ## A lost administrator
 
@@ -91,7 +92,7 @@ The photos are not in the database. They stay where they are, see [File stores](
 
 ### Another database than that of the settings
 
-`list`, `migrate`, `clear` and `populate` take `--db-type` (`Sqlite`, `Postgres`, `SqlServer`, `MySql`), `--db-connection-string` and `--db-schema`.
+`list`, `migrate`, `clear` and `populate` take `--db-type` (`Sqlite`, `MsSql`, `Postgres`, `MySql`), `--db-connection-string` and `--db-schema`.
 `copy` has them twice, as `--from-db-type` and `--to-db-type` and so on. What you leave out comes from the settings.
 
 ### `--perform-migration`

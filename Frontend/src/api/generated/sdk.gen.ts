@@ -19,6 +19,11 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 /**
+ * The name and the version of the application, and what the server allows.
+ */
+export const appGetInfo = <ThrowOnError extends boolean = true>(options?: Options<AppGetInfoData, ThrowOnError>): RequestResult<AppGetInfoResponses, AppGetInfoErrors, ThrowOnError> => (options?.client ?? client).get<AppGetInfoResponses, AppGetInfoErrors, ThrowOnError>({ url: '/api/app', ...options });
+
+/**
  * A part of the list of activities, in the order of their start.
  */
 export const activitiesList = <ThrowOnError extends boolean = true>(options?: Options<ActivitiesListData, ThrowOnError>): RequestResult<ActivitiesListResponses, ActivitiesListErrors, ThrowOnError> => (options?.client ?? client).get<ActivitiesListResponses, ActivitiesListErrors, ThrowOnError>({ url: '/api/activities', ...options });
@@ -111,11 +116,6 @@ export const memberActivitiesList = <ThrowOnError extends boolean = true>(option
  * Their names in the IANA list, such as `America/New_York`.
  */
 export const timeZonesList = <ThrowOnError extends boolean = true>(options?: Options<TimeZonesListData, ThrowOnError>): RequestResult<TimeZonesListResponses, TimeZonesListErrors, ThrowOnError> => (options?.client ?? client).get<TimeZonesListResponses, TimeZonesListErrors, ThrowOnError>({ url: '/api/app/time-zones', ...options });
-
-/**
- * The name and the version of the application, and what the server allows.
- */
-export const appGetInfo = <ThrowOnError extends boolean = true>(options?: Options<AppGetInfoData, ThrowOnError>): RequestResult<AppGetInfoResponses, AppGetInfoErrors, ThrowOnError> => (options?.client ?? client).get<AppGetInfoResponses, AppGetInfoErrors, ThrowOnError>({ url: '/api/app', ...options });
 
 /**
  * A part of the comments, newest first.

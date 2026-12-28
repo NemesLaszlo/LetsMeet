@@ -1,6 +1,6 @@
 using System.Net;
 using LetsMeet.Common.Authorization;
-using LetsMeet.Database;
+using LetsMeet.Common.Settings;
 using LetsMeet.Services.Members.Models.Members;
 using LetsMeet.Services.Members.Models.Members.DTOs;
 using LetsMeet.Services.Members.Models.Photos;
@@ -12,7 +12,7 @@ namespace LetsMeet.Tests.Photos;
 
 [TestFixtureSource(typeof(TestEngines), nameof(TestEngines.All))]
 [Parallelizable(ParallelScope.Self)]
-public sealed class PhotoTests(DbType type)
+public sealed class PhotoTests(InternalDbType type)
 {
     private readonly TempFolder _files = new();
     private TwoServers _servers = null!;

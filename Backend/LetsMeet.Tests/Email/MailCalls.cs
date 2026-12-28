@@ -11,7 +11,7 @@ namespace LetsMeet.Tests.Email;
 internal static class MailCalls
 {
     /// <summary>What a server needs to send its mails to this one.</summary>
-    public static (string, string)[] SettingsFor(SmtpStandIn smtp) => [("EmailSettings:Port", $"{smtp.Port}")];
+    public static (string, string)[] SettingsFor(SmtpStandIn smtp) => [("EmailSettings:SmtpPort", $"{smtp.Port}")];
 
     /// <summary>An account that gets mails, unless the test says otherwise.</summary>
     public static async Task<AccountInfo> AddAccountAsync(this TwoServers servers, string name, bool isConfirmed = true)

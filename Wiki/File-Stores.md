@@ -16,7 +16,7 @@ and can be a store in the cloud.
 | `FileStorage:Type` | Take it when |
 |---|---|
 | `Physical` (default) | LetsMeet runs on one server, or on several that share a folder |
-| `S3` | you use Amazon Web Services |
+| `AmazonS3` | you use Amazon Web Services |
 | `AzureBlob` | you use Microsoft Azure |
 | `Minio` | you run MinIO yourself, or another store that speaks the protocol of S3 |
 | `GoogleCloudStorage` | you use Google Cloud |
@@ -33,10 +33,10 @@ All settings begin with `FileStorage:` and apply after a restart. LetsMeet reads
 | Setting | Default | Description |
 |---|---|---|
 | `FileStorage:Type` | `Physical` | |
-| `FileStorage:Physical:Folder` | empty | The folder. Empty: `files` in the data folder. A relative path starts at the data folder |
+| `FileStorage:Physical:RootPath` | `FileStorage` | The folder. A relative path starts at the folder of LetsMeet. In a container, the default is `data/FileStorage` |
 
 ```
-FileStorage__Physical__Folder=/mnt/letsmeet
+FileStorage__Physical__RootPath=/mnt/letsmeet
 ```
 
 A network share works too, for example `\\server\share\letsmeet` on Windows. The account that runs LetsMeet needs the right to read, write and delete
@@ -44,7 +44,7 @@ there. In a container, the folder has to be a volume. Otherwise the files are go
 
 ## A store in the cloud
 
-Every value marked "secret" is better given as an environment variable or through the secret store of your platform. `Folder` is always optional. It
+Every value marked "secret" is better given as an environment variable or through the secret store of your platform. `RootPath` is always optional. It
 is a folder in the store, such as `letsmeet/files`, and empty means the top.
 
 ### Amazon S3
@@ -53,18 +53,18 @@ Create a bucket, and a user who may read, write, list and delete in it.
 
 | Setting | Required | Where to find it |
 |---|---|---|
-| `FileStorage:S3:AccessKey` | yes | AWS console > IAM > Users > the user > Security credentials > Create access key |
-| `FileStorage:S3:SecretKey` | yes, secret | On the last page after "Create access key". It is shown only once |
-| `FileStorage:S3:Bucket` | yes | AWS console > S3. The bucket has to exist |
-| `FileStorage:S3:Region` | yes | In the same list, for example `eu-central-1` |
-| `FileStorage:S3:Folder` | no | |
+| `FileStorage:AmazonS3:AccessKey` | yes | AWS console > IAM > Users > the user > Security credentials > Create access key |
+| `FileStorage:AmazonS3:SecretKey` | yes, secret | On the last page after "Create access key". It is shown only once |
+| `FileStorage:AmazonS3:BucketName` | yes | AWS console > S3. The bucket has to exist |
+| `FileStorage:AmazonS3:BucketRegion` | yes | In the same list, for example `eu-central-1` |
+| `FileStorage:AmazonS3:RootPath` | no | |
 
 ```
-FileStorage__Type=S3
-FileStorage__S3__AccessKey=...
-FileStorage__S3__SecretKey=...
-FileStorage__S3__Bucket=letsmeet
-FileStorage__S3__Region=eu-central-1
+FileStorage__Type=AmazonS3
+FileStorage__AmazonS3__AccessKey=...
+FileStorage__AmazonS3__SecretKey=...
+FileStorage__AmazonS3__BucketName=letsmeet
+FileStorage__AmazonS3__BucketRegion=eu-central-1
 ```
 
 Keep the bucket private. Browsers never go there, because LetsMeet reads the file and passes it on.
@@ -75,20 +75,20 @@ Keep the bucket private. Browsers never go there, because LetsMeet reads the fil
 |---|---|---|
 | `FileStorage:AzureBlob:AccountName` | yes | Azure portal > the storage account > Security + networking > Access keys |
 | `FileStorage:AzureBlob:AccountKey` | yes, secret | On the same page: Show keys, then Key under key1 |
-| `FileStorage:AzureBlob:Container` | yes | Azure portal > the storage account > Data storage > Containers. It is created if it does not exist |
-| `FileStorage:AzureBlob:Endpoint` | no | Only when the address is not `https://<AccountName>.blob.core.windows.net` |
-| `FileStorage:AzureBlob:Folder` | no | |
+| `FileStorage:AzureBlob:ContainerName` | yes | Azure portal > the storage account > Data storage > Containers. It is created if it does not exist |
+| `FileStorage:AzureBlob:Url` | no | Only when the address is not `https://<AccountName>.blob.core.windows.net` |
+| `FileStorage:AzureBlob:RootPath` | no | |
 
 ### MinIO and others with the protocol of S3
 
 | Setting | Required | Description |
 |---|---|---|
-| `FileStorage:Minio:Endpoint` | yes | Host and port without `https://`, for example `minio.example.com:9000`. Not those of the console |
-| `FileStorage:Minio:UseSsl` | no | `true` by default. `false` only for a server in the same private network |
+| `FileStorage:Minio:HostAndPort` | yes | Host and port without `https://`, for example `minio.example.com:9000`. Not those of the console |
+| `FileStorage:Minio:UseSSL` | no | `true` by default. `false` only for a server in the same private network |
 | `FileStorage:Minio:AccessKey` | yes | The name of a user, or an access key |
 | `FileStorage:Minio:SecretKey` | yes, secret | The password of the user, or the secret key |
-| `FileStorage:Minio:Bucket` | yes | It is created if it does not exist |
-| `FileStorage:Minio:Folder` | no | |
+| `FileStorage:Minio:BucketName` | yes | It is created if it does not exist |
+| `FileStorage:Minio:RootPath` | no | |
 
 ### Google Cloud Storage
 
@@ -96,11 +96,11 @@ Give a service account the role "Storage Object Admin" on the bucket.
 
 | Setting | Required | Description |
 |---|---|---|
-| `FileStorage:GoogleCloudStorage:Bucket` | yes | The bucket has to exist |
+| `FileStorage:GoogleCloudStorage:BucketName` | yes | The bucket has to exist |
 | `FileStorage:GoogleCloudStorage:ClientEmail` | no | `client_email` in the key file of the service account. Empty: the login that the computer has at Google Cloud |
 | `FileStorage:GoogleCloudStorage:PrivateKey` | with `ClientEmail`, secret | `private_key` in the same file, with its `\n` |
 | `FileStorage:GoogleCloudStorage:ProjectId` | no | `project_id` in the same file |
-| `FileStorage:GoogleCloudStorage:Folder` | no | |
+| `FileStorage:GoogleCloudStorage:RootPath` | no | |
 
 The key file comes from Google Cloud console > IAM & Admin > Service Accounts > the account > Keys > Add key > Create new key > JSON.
 
@@ -127,11 +127,11 @@ consent of an administrator. This permission is for all sites of the company, so
 | Setting | Required | Where to find it |
 |---|---|---|
 | `FileStorage:SharePoint:SiteUrl` | yes | The address of the site, for example `https://example.sharepoint.com/sites/letsmeet` |
-| `FileStorage:SharePoint:DocumentLibrary` | yes | The name of the library as the site shows it, for example `Documents` |
+| `FileStorage:SharePoint:DocumentLibraryName` | yes | The name of the library as the site shows it, for example `Documents` |
 | `FileStorage:SharePoint:TenantId` | yes | App registrations > the app > Overview > Directory (tenant) ID |
 | `FileStorage:SharePoint:ClientId` | yes | On the same page: Application (client) ID |
 | `FileStorage:SharePoint:ClientSecret` | yes, secret | Certificates & secrets > New client secret, the column "Value". It ends on the day you choose there |
-| `FileStorage:SharePoint:Folder` | no | |
+| `FileStorage:SharePoint:RootPath` | no | |
 
 ## Check that it works
 

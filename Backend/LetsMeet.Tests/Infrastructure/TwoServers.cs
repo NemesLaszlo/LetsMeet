@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using LetsMeet.Common.Authorization;
 using LetsMeet.Common.Services.Accounts;
+using LetsMeet.Common.Settings;
 using LetsMeet.Database;
 using LetsMeet.Services.Email.Settings;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,7 +47,7 @@ internal sealed class TwoServers : IAsyncDisposable
     /// <param name="withMail">Whether the settings name a mail server. Nothing listens there.</param>
     /// <param name="addServices">Stand-ins for services of the application.</param>
     /// <param name="settings">More settings.</param>
-    public static async Task<TwoServers> StartAsync(DbType type, bool withMail = true, Action<IServiceCollection>? addServices = null,
+    public static async Task<TwoServers> StartAsync(InternalDbType type, bool withMail = true, Action<IServiceCollection>? addServices = null,
         params (string, string)[] settings)
     {
         var database = new TestEngineDatabase(type);
@@ -54,7 +55,7 @@ internal sealed class TwoServers : IAsyncDisposable
         await using (var db = database.Open())
             await TestAccounts.CreateTableAsync(db);
         return new TwoServers(database, addServices, withMail
-            ? [("EmailSettings:Host", "127.0.0.1"), ("EmailSettings:Port", "9"), ("EmailSettings:SenderAddress", "no-reply@example.com"),
+            ? [("EmailSettings:SmtpHost", "127.0.0.1"), ("EmailSettings:SmtpPort", "9"), ("EmailSettings:FromEmail", "no-reply@example.com"),
                 ("HttpSettings:PublicUrl", PublicUrl), .. settings]
             : settings);
     }

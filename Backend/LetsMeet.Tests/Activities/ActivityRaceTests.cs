@@ -1,4 +1,4 @@
-using LetsMeet.Database;
+using LetsMeet.Common.Settings;
 using LetsMeet.Services.Activities.Models.DTOs;
 using LetsMeet.Services.Email.Models;
 using LetsMeet.Tests.Infrastructure;
@@ -9,7 +9,7 @@ namespace LetsMeet.Tests.Activities;
 /// <summary>What happens when people act at the same moment, on two servers.</summary>
 [TestFixtureSource(typeof(TestEngines), nameof(TestEngines.All))]
 [Parallelizable(ParallelScope.Self)]
-public sealed class ActivityRaceTests(DbType type)
+public sealed class ActivityRaceTests(InternalDbType type)
 {
     // One time can go well by chance.
     private const int Times = 8;

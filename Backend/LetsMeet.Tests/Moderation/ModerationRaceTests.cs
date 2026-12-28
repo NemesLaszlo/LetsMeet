@@ -1,5 +1,5 @@
 using LetsMeet.Common.Authorization;
-using LetsMeet.Database;
+using LetsMeet.Common.Settings;
 using LetsMeet.Services.Email.Models;
 using LetsMeet.Services.Moderation.Models;
 using LetsMeet.Tests.Activities;
@@ -13,7 +13,7 @@ namespace LetsMeet.Tests.Moderation;
 /// <summary>What happens when moderators, owners and reporters act at the same moment, on two servers.</summary>
 [TestFixtureSource(typeof(TestEngines), nameof(TestEngines.All))]
 [Parallelizable(ParallelScope.Self)]
-public sealed class ModerationRaceTests(DbType type)
+public sealed class ModerationRaceTests(InternalDbType type)
 {
     // One time can go well by chance.
     private const int Times = 8;

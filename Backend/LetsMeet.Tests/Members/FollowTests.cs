@@ -1,5 +1,5 @@
 using CommonLibraries;
-using LetsMeet.Database;
+using LetsMeet.Common.Settings;
 using LetsMeet.Services.Members.Models.Follows;
 using LetsMeet.Services.Members.Models.Follows.DTOs;
 using LetsMeet.Services.Members.Models.Members.DTOs;
@@ -11,7 +11,7 @@ namespace LetsMeet.Tests.Members;
 /// <summary>Who follows whom.</summary>
 [TestFixtureSource(typeof(TestEngines), nameof(TestEngines.All))]
 [Parallelizable(ParallelScope.Self)]
-public sealed class FollowTests(DbType type)
+public sealed class FollowTests(InternalDbType type)
 {
     // One time can go well by chance.
     private const int Times = 8;

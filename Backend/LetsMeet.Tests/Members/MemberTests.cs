@@ -1,4 +1,4 @@
-using LetsMeet.Database;
+using LetsMeet.Common.Settings;
 using LetsMeet.Services.Members.Models.Members;
 using LetsMeet.Services.Members.Models.Members.DTOs;
 using LetsMeet.Services.Members.Models.Photos;
@@ -10,7 +10,7 @@ namespace LetsMeet.Tests.Members;
 /// <summary>The pages of the members.</summary>
 [TestFixtureSource(typeof(TestEngines), nameof(TestEngines.All))]
 [Parallelizable(ParallelScope.Self)]
-public sealed class MemberTests(DbType type)
+public sealed class MemberTests(InternalDbType type)
 {
     private const string Me = "/api/members/me";
 

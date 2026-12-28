@@ -41,12 +41,12 @@ These settings are secret. `appsettings.json` ships with all of them empty:
 
 | Setting | |
 |---|---|
-| `DatabaseSettings:ConnectionString` | the password of the database is in it |
+| `ConnectionStrings:InternalDb` | the password of the database is in it |
 | `CacheSettings:RedisCacheSettings:Configuration` | the password of Redis is in it |
 | `LoginSettings:Directory:Password` | the service account of the directory |
 | `LoginSettings:OAuthSettings:Microsoft:AppSecret`, `:Google:AppSecret`, `:Okta:AppSecret` | LetsMeet's password at the provider |
 | `LoginSettings:KeyCertificate:Password` | the file with the certificate |
-| `EmailSettings:Password` | the mail server |
+| `EmailSettings:SmtpPassword` | the mail server |
 | `FileStorage`, the values marked "secret" on [File stores](File-Stores.md#a-store-in-the-cloud) | the file store |
 
 Give them as environment variables or through the secret store of your platform. Whoever can read `appsettings.json` can read what is in it. The
@@ -62,7 +62,7 @@ They help to find out what happened. Each of the three below has a permission of
 | What | who did what: accounts, permissions, settings, removals by moderators, log files that were opened | requests that failed | what the program says about itself |
 | Names and texts | ids of accounts and things. No titles and no texts of members | the id of the account, the path and a fixed message. Not what was typed | technical messages, with ids |
 | Kept | 365 days | 90 days | 14 days, at most 30 files of 50 MB for each server |
-| Where | database | database | the folder `logs` in the data folder |
+| Where | database | database | the folder `Logs` in the data folder |
 
 Ordinary sign-ins are not in the audit. When somebody reaches the limit for wrong passwords, there is at most one entry a day for this account.
 
@@ -132,11 +132,12 @@ LetsMeet asks for at least 10 characters and has no rules about digits or signs,
 | the logo | the sign-in page shows it |
 | `/health/live`, `/health/ready` | for the proxy and the platform. They name no reason when something is wrong |
 
-`/openapi` and `/swagger` exist only in the environment `Development`.
+`/openapi` and `/swagger` are there only when `Swagger:Enabled` is `true`. As shipped, that is only on the computer of a developer.
 
 ### The server
 
-LetsMeet needs no rights of an administrator on the computer. Give its account the right to write into the data folder and nowhere else.
+LetsMeet needs no rights of an administrator on the computer. Its account has to write into the data folder and into the folder for temporary files,
+and nowhere else. The guides for [Docker](Install-Docker.md) and [Kubernetes](Install-Kubernetes.md) set it up that way.
 
 ## Sources
 

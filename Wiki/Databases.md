@@ -14,7 +14,7 @@ starts with a file of its own and needs no database server. For more, it works w
 
 | | Take it when |
 |---|---|
-| **SQLite** (default) | LetsMeet runs on one server. There is nothing to install: the database is the file `letsmeet.db` in the data folder. This is enough for a club or a small company |
+| **SQLite** (default) | LetsMeet runs on one server. There is nothing to install: the database is the file `database.db`. This is enough for a club or a small company |
 | **PostgreSQL** | you want several servers, or have no database server yet and want one. It is free |
 | **SQL Server** or Azure SQL | your company has it already |
 | **MySQL** | your company has it already |
@@ -25,25 +25,27 @@ You can begin with SQLite and move later, see [Move to another database](Command
 
 | Setting | Type | Default | Description |
 |---|---|---|---|
-| `DatabaseSettings:Type` | choice | `Sqlite` | `Sqlite`, `Postgres`, `SqlServer` or `MySql` |
-| `DatabaseSettings:ConnectionString` | text | empty | Where the database is, and the login. Required for all but SQLite. A secret, because the password is in it |
-| `DatabaseSettings:Schema` | text | empty | Only PostgreSQL and SQL Server: the schema of the tables. Empty: the usual one, `public` or `dbo` |
-| `DataFolder` | path | `data` | The folder for the SQLite file, the photos and the log files. A relative path starts at the folder of LetsMeet |
+| `ConnectionStrings:InternalDbType` | choice | `Sqlite` | `Sqlite`, `MsSql`, `Postgres` or `MySql` |
+| `ConnectionStrings:InternalDb` | text | `Data Source=database.db` | Where the database is, and the login. A secret, because the password is in it |
+| `ConnectionStrings:Schema` | text | empty | Only PostgreSQL and SQL Server: the schema of the tables. Empty: the usual one, `public` or `dbo` |
+| `ConnectionStrings:MySqlServerVersion` | text | `8.4.0` | Only MySQL: the version of the server |
+
+In a container, the SQLite file is in the volume `/app/data`, see [Where everything is](Install.md#where-everything-is).
 
 Examples of the connection string:
 
 | Type | Connection string |
 |---|---|
-| `Sqlite` | empty, or `Data Source=D:\letsmeet\letsmeet.db`. A relative path starts at the data folder |
+| `Sqlite` | `Data Source=database.db`. A relative path starts at the folder of LetsMeet, in a container `/app` |
 | `Postgres` | `Host=localhost;Port=5432;Database=letsmeet;Username=...;Password=...` |
-| `SqlServer` | `Server=localhost,1433;Database=letsmeet;User Id=...;Password=...` |
+| `MsSql` | `Server=localhost,1433;Database=letsmeet;User Id=...;Password=...` |
 | `MySql` | `Server=localhost;Port=3306;Database=letsmeet;User ID=...;Password=...` |
 
 As environment variables:
 
 ```
-DatabaseSettings__Type=Postgres
-DatabaseSettings__ConnectionString=Host=db.example.com;Port=5432;Database=letsmeet;Username=letsmeet;Password=...
+ConnectionStrings__InternalDbType=Postgres
+ConnectionStrings__InternalDb=Host=db.example.com;Port=5432;Database=letsmeet;Username=letsmeet;Password=...
 ```
 
 They apply after a restart. The data does not move by itself when you change them.
@@ -72,7 +74,7 @@ A backup is a copy that you can go back to. It needs two things, best from the s
 
 | | How |
 |---|---|
-| The database | SQLite: stop LetsMeet and copy the file `letsmeet.db`, with the files next to it that begin with the same name. A server: with its own tool, such as `pg_dump` for PostgreSQL |
+| The database | SQLite: stop LetsMeet and copy the file `database.db`, with the files next to it that begin with the same name. A server: with its own tool, such as `pg_dump` for PostgreSQL |
 | The photos | see [File stores](File-Stores.md#what-to-save) |
 
 Keep the copy on another computer, and try once whether you can go back to it. It holds personal data, so protect it like the original. An account

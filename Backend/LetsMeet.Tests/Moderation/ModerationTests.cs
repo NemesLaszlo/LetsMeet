@@ -1,7 +1,7 @@
 using CommonLibraries;
 using LetsMeet.Common.Authorization;
 using LetsMeet.Common.Services.Accounts;
-using LetsMeet.Database;
+using LetsMeet.Common.Settings;
 using LetsMeet.Services.Email.Models;
 using LetsMeet.Services.Members.Models.Members.DTOs;
 using LetsMeet.Services.Moderation.Models;
@@ -17,7 +17,7 @@ namespace LetsMeet.Tests.Moderation;
 /// <summary>What moderators see and do.</summary>
 [TestFixtureSource(typeof(TestEngines), nameof(TestEngines.All))]
 [Parallelizable(ParallelScope.Self)]
-public sealed class ModerationTests(DbType type)
+public sealed class ModerationTests(InternalDbType type)
 {
     private readonly TempFolder _files = new();
     private TwoServers _servers = null!;

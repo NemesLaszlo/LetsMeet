@@ -6,7 +6,6 @@
 
   <ItemGroup>
     <ProjectReference Include="../Common/Common.csproj" />
-    <ProjectReference Include="../Services.Email/Services.Email.csproj" />
     <ProjectReference Include="../submodules/CommonLibraries/CommonLibraries.AspNetCore/CommonLibraries.AspNetCore.csproj" />
   </ItemGroup>
 

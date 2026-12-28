@@ -1,4 +1,4 @@
-using LetsMeet.Database;
+using LetsMeet.Common.Settings;
 
 namespace LetsMeet.Tests.Infrastructure;
 
@@ -17,11 +17,11 @@ public static class LiveServers
             Assert.Ignore("Set LETSMEET_LIVE_TESTS=1 to run the tests that need real servers.");
     }
 
-    public static string ConnectionTo(DbType type, string database) => type switch
+    public static string ConnectionTo(InternalDbType type, string database) => type switch
     {
-        DbType.Postgres => $"Host=127.0.0.1;Port=33432;Username=postgres;Password=LetsMeet_1;Database={database}",
-        DbType.SqlServer => $"Server=127.0.0.1,33433;User Id=sa;Password=LetsMeet_1;TrustServerCertificate=true;Database={database}",
-        DbType.MySql => $"Server=127.0.0.1;Port=33306;User ID=root;Password=LetsMeet_1;Database={database}",
+        InternalDbType.Postgres => $"Host=127.0.0.1;Port=33432;Username=postgres;Password=LetsMeet_1;Database={database}",
+        InternalDbType.MsSql => $"Server=127.0.0.1,33433;User Id=sa;Password=LetsMeet_1;TrustServerCertificate=true;Database={database}",
+        InternalDbType.MySql => $"Server=127.0.0.1;Port=33306;User ID=root;Password=LetsMeet_1;Database={database}",
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
     };
 }

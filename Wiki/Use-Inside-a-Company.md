@@ -55,10 +55,10 @@ LoginSettings__Directory__Password=...
 LoginSettings__Directory__PermissionGroups__SuperAdmin__0=CN=LetsMeet Admins,OU=Groups,DC=example,DC=com
 LoginSettings__Directory__PermissionGroups__Moderator__0=CN=LetsMeet Moderators,OU=Groups,DC=example,DC=com
 
-EmailSettings__Host=smtp.example.com
-EmailSettings__User=letsmeet
-EmailSettings__Password=...
-EmailSettings__SenderAddress=letsmeet@example.com
+EmailSettings__SmtpHost=smtp.example.com
+EmailSettings__SmtpUser=letsmeet
+EmailSettings__SmtpPassword=...
+EmailSettings__FromEmail=letsmeet@example.com
 ```
 
 The two passwords belong into the secret store of your platform.

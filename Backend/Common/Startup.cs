@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace LetsMeet.Common;
 
-public static class Startup
+public static class StartupExtensions
 {
     /// <summary>
     /// Registers the sections <c>ActivitySettings</c>, <c>CommentSettings</c>, <c>PhotoSettings</c> and <c>DemoData</c>. They are here

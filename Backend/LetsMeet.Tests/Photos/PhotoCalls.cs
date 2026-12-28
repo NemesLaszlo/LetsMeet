@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using LetsMeet.Database;
+using LetsMeet.Common.Settings;
 using LetsMeet.Services.Members.Models.Members.DTOs;
 using LetsMeet.Services.Members.Models.Photos.DTOs;
 using LetsMeet.Tests.Infrastructure;
@@ -14,8 +14,8 @@ internal static class PhotoCalls
     private static readonly byte[] picture = TestPictures.Draw(300, 300);
 
     /// <summary>Two servers that keep their files in one folder.</summary>
-    public static Task<TwoServers> StartAsync(DbType type, TempFolder files, Action<IServiceCollection>? addServices = null, params (string, string)[] settings) =>
-        TwoServers.StartAsync(type, addServices: addServices, settings: [("FileStorage:Physical:Folder", files.Path), .. settings]);
+    public static Task<TwoServers> StartAsync(InternalDbType type, TempFolder files, Action<IServiceCollection>? addServices = null, params (string, string)[] settings) =>
+        TwoServers.StartAsync(type, addServices: addServices, settings: [("FileStorage:Physical:RootPath", files.Path), .. settings]);
 
     public static MultipartFormDataContent Form(byte[]? file = null, params (string Name, int Value)[] numbers)
     {

@@ -5,6 +5,37 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/app": {
+      "get": {
+        "tags": [
+          "App"
+        ],
+        "summary": "The name and the version of the application, and what the server allows.",
+        "operationId": "App_GetInfo",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppInfoDTO"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/activities": {
       "get": {
         "tags": [
@@ -601,37 +632,6 @@
           }
         },
         "x-permission": "Public"
-      }
-    },
-    "/api/app": {
-      "get": {
-        "tags": [
-          "App"
-        ],
-        "summary": "The name and the version of the application, and what the server allows.",
-        "operationId": "App_GetInfo",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AppInfoDTO"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Any error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponseDTO"
-                }
-              }
-            }
-          }
-        }
       }
     },
     "/api/activities/{id}/comments": {
@@ -3019,6 +3019,9 @@
   },
   "tags": [
     {
+      "name": "App"
+    },
+    {
       "name": "Activities"
     },
     {
@@ -3026,9 +3029,6 @@
     },
     {
       "name": "TimeZones"
-    },
-    {
-      "name": "App"
     },
     {
       "name": "Comments"

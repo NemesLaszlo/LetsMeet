@@ -1,4 +1,4 @@
-namespace LetsMeet.Services.App.Models.DTOs;
+namespace LetsMeet.Models.DTOs;
 
 /// <summary>What the pages need before anybody has signed in.</summary>
 public class AppInfoDTO

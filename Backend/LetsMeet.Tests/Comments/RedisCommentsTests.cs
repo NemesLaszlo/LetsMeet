@@ -1,4 +1,4 @@
-using LetsMeet.Database;
+using LetsMeet.Common.Settings;
 using LetsMeet.Tests.Infrastructure;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR;
@@ -19,7 +19,7 @@ public sealed class RedisCommentsTests
         [Values(HttpTransportType.WebSockets, HttpTransportType.ServerSentEvents, HttpTransportType.LongPolling)] HttpTransportType transport)
     {
         await using var gate = new RedisGate(isOpen: true);
-        await using var servers = await TwoServers.StartAsync(DbType.Sqlite, settings: gate.Settings);
+        await using var servers = await TwoServers.StartAsync(InternalDbType.Sqlite, settings: gate.Settings);
         var (ada, ben) = (servers.BrowserAt(0, (await servers.SignUpAsync()).Id), (await servers.SignUpAsync()).Id);
         var activity = await servers.AddActivityAsync();
         await using var near = await LivePage.OpenAsync(servers.BrowserAt(0, ben), transport, activity);
@@ -40,8 +40,8 @@ public sealed class RedisCommentsTests
     {
         await using var oneGate = new RedisGate(isOpen: true);
         await using var twoGate = new RedisGate(isOpen: true);
-        await using var one = await TwoServers.StartAsync(DbType.Sqlite, settings: oneGate.Settings);
-        await using var two = await TwoServers.StartAsync(DbType.Sqlite, settings: twoGate.Settings);
+        await using var one = await TwoServers.StartAsync(InternalDbType.Sqlite, settings: oneGate.Settings);
+        await using var two = await TwoServers.StartAsync(InternalDbType.Sqlite, settings: twoGate.Settings);
         // The same activity in both, as in a copy of the database.
         var id = Guid.NewGuid();
         var pages = new List<LivePage>();
@@ -62,7 +62,7 @@ public sealed class RedisCommentsTests
     public async Task When_Redis_comes_back_open_pages_hear_again_and_what_they_missed_is_in_the_changes()
     {
         await using var gate = new RedisGate(isOpen: true);
-        await using var servers = await TwoServers.StartAsync(DbType.Sqlite, settings: gate.Settings);
+        await using var servers = await TwoServers.StartAsync(InternalDbType.Sqlite, settings: gate.Settings);
         var (ada, ben) = (servers.BrowserAt(0, (await servers.SignUpAsync()).Id), servers.BrowserAt(1, (await servers.SignUpAsync()).Id));
         var (activity, next) = (await servers.AddActivityAsync(), await servers.AddActivityAsync());
         await using var page = await LivePage.OpenAsync(ben, HttpTransportType.WebSockets, activity);

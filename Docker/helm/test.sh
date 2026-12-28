@@ -59,7 +59,7 @@ has "the file system is read-only" "$out" "readOnlyRootFilesystem: true"
 has "not root" "$out" "runAsNonRoot: true"
 has "a folder for temporary files" "$out" "mountPath: /tmp/letsmeet"
 has "which is empty at the start" "$out" "emptyDir:"
-has "a volume for the data" "$out" "mountPath: /data"
+has "a volume for the data" "$out" "mountPath: /app/data"
 has "that Helm never deletes" "$out" "helm.sh/resource-policy: keep"
 has "the old server stops first, because of SQLite" "$out" "type: Recreate"
 has "a wait before the stop" "$out" "preStop:"
@@ -71,14 +71,14 @@ has "a check whether it hangs" "$out" "livenessProbe:"
 has "no image of a stranger from Docker Hub" "$out" "imagePullPolicy: Never"
 
 echo "Several servers with everything"
-several="--set replicas=2,database.type=Postgres,cache.type=Redis,files.type=S3"
+several="--set replicas=2,database.type=Postgres,cache.type=Redis,files.type=AmazonS3"
 web="--set publicUrl=https://letsmeet.example.com,trustedProxies[0]=10.244.0.0/16"
 out=$(render "$several $web --set ingress.enabled=true,ingress.tlsSecretName=letsmeet-tls,mail.host=smtp.example.com \
     --set secrets[0]=letsmeet-secrets,secretFiles[0]=letsmeet-key \
     --set image.repository=registry.example.com/letsmeet,settings.PhotoSettings.MaxUploadSize=10000000 \
-    --set env[0].name=DatabaseSettings__ConnectionString,env[0].valueFrom.secretKeyRef.name=database,env[0].valueFrom.secretKeyRef.key=url")
+    --set env[0].name=ConnectionStrings__InternalDb,env[0].valueFrom.secretKeyRef.name=database,env[0].valueFrom.secretKeyRef.key=url")
 keep several "$out"
-has "a data folder for what does not have to last" "$out" "mountPath: /data"
+has "a data folder for what does not have to last" "$out" "mountPath: /app/data"
 has "two servers" "$out" "replicas: 2"
 has "the new server starts first" "$out" "type: RollingUpdate"
 hasNot "no volume that has to be kept" "$out" "kind: PersistentVolumeClaim"
@@ -106,6 +106,7 @@ out=$(render "$shared")
 keep shared "$out"
 has "the new server starts first" "$out" "type: RollingUpdate"
 has "the volume can be shared" "$out" "ReadWriteMany"
+has "each server has a log file of its own, outside of it" "$out" "Serilog__WriteTo__1__Args__path: /tmp/letsmeet/Logs/log-.txt"
 has "a disk for one node makes the old server stop first" "$(render "--set database.type=Postgres")" "type: Recreate"
 hasNot "a volume that exists is not made again" "$(render "--set data.existingClaim=my-disk")" "kind: PersistentVolumeClaim"
 
@@ -123,16 +124,16 @@ refuses "ingress.enabled is true, but trustedProxies is empty" \
 refuses "mail.host is set, but publicUrl is empty" \
     "--set mail.host=smtp.example.com" "--set mail.host=smtp.example.com,publicUrl=https://letsmeet.example.com"
 refuses "Set database.type instead" \
-    "--set settings.DatabaseSettings.Type=Postgres" "--set settings.DatabaseSettings.Schema=letsmeet"
+    "--set settings.ConnectionStrings.InternalDbType=Postgres" "--set settings.ConnectionStrings.Schema=letsmeet"
 refuses "Set cache.type instead" \
     "--set env[0].name=cachesettings__type,env[0].value=Redis" "--set env[0].name=Serilog__MinimumLevel__Default,env[0].value=Debug"
-refuses "FileStorage__S3__SecretKey is a secret" \
-    "--set files.type=S3,settings.FileStorage.S3.SecretKey=x" "--set files.type=S3,settings.FileStorage.S3.Bucket=x"
+refuses "FileStorage__AmazonS3__SecretKey is a secret" \
+    "--set files.type=AmazonS3,settings.FileStorage.AmazonS3.SecretKey=x" "--set files.type=AmazonS3,settings.FileStorage.AmazonS3.BucketName=x"
 refuses "LoginSettings__Directory__Password is a secret" \
     "--set settings.LoginSettings.Directory.Password=x" "--set settings.LoginSettings.Directory.User=x"
-refuses "DatabaseSettings__ConnectionString is a secret" \
-    "--set env[0].name=DatabaseSettings__ConnectionString,env[0].value=x" \
-    "--set env[0].name=DatabaseSettings__ConnectionString,env[0].valueFrom.secretKeyRef.name=x,env[0].valueFrom.secretKeyRef.key=x"
+refuses "ConnectionStrings__InternalDb is a secret" \
+    "--set env[0].name=ConnectionStrings__InternalDb,env[0].value=x" \
+    "--set env[0].name=ConnectionStrings__InternalDb,env[0].valueFrom.secretKeyRef.name=x,env[0].valueFrom.secretKeyRef.key=x"
 # These come from values.schema.json, in the words of Helm.
 refuses "replica" "--set replica=2" "--set replicas=1"
 refuses "publicUrl" "--set publicUrl=https://example.com/letsmeet" "--set publicUrl=https://letsmeet.example.com"

@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using LetsMeet.Common.Authorization;
 using LetsMeet.Common.Settings;
-using LetsMeet.Database;
 using LetsMeet.Tests.Infrastructure;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR;
@@ -20,7 +19,7 @@ public sealed class LiveCommentsTests(HttpTransportType transport)
     private TwoServers _servers = null!;
 
     [OneTimeSetUp]
-    public async Task Start() => _servers = await TwoServers.StartAsync(DbType.Sqlite,
+    public async Task Start() => _servers = await TwoServers.StartAsync(InternalDbType.Sqlite,
         addServices: services => services.Configure<HubOptions>(options => options.AddFilter(_doorkeeper)));
 
     [OneTimeTearDown]

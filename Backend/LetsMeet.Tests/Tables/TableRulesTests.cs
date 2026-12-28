@@ -1,4 +1,4 @@
-using LetsMeet.Database;
+using LetsMeet.Common.Settings;
 using LetsMeet.Services.Activities.Models;
 using LetsMeet.Services.Members.Models.Follows;
 using LetsMeet.Services.Members.Models.Members;
@@ -11,7 +11,7 @@ namespace LetsMeet.Tests.Tables;
 /// <summary>What the database itself does, whatever goes wrong in the code.</summary>
 [TestFixtureSource(typeof(TestEngines), nameof(TestEngines.All))]
 [Parallelizable(ParallelScope.Self)]
-public sealed class TableRulesTests(DbType type)
+public sealed class TableRulesTests(InternalDbType type)
 {
     private TestEngineDatabase _database = null!;
 

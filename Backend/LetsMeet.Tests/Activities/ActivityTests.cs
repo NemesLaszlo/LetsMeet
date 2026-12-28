@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using LetsMeet.Common.Authorization;
-using LetsMeet.Database;
+using LetsMeet.Common.Settings;
 using LetsMeet.Services.Activities.Models.DTOs;
 using LetsMeet.Services.Email.Models;
 using LetsMeet.Tests.Infrastructure;
@@ -12,7 +12,7 @@ namespace LetsMeet.Tests.Activities;
 /// <summary>What hosts and those who go can do, one after the other.</summary>
 [TestFixtureSource(typeof(TestEngines), nameof(TestEngines.All))]
 [Parallelizable(ParallelScope.Self)]
-public sealed class ActivityTests(DbType type)
+public sealed class ActivityTests(InternalDbType type)
 {
     private TwoServers _servers = null!;
 

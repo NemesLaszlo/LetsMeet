@@ -85,9 +85,9 @@ have Docker Engine on Linux.
 LetsMeet needs no settings to start. Yours go into a file `settings.env` in the folder `Docker`, one in each line:
 
 ```
-EmailSettings__Host=smtp.example.com
-EmailSettings__SenderAddress=no-reply@example.com
-EmailSettings__Password='pa$$word#1'
+EmailSettings__SmtpHost=smtp.example.com
+EmailSettings__FromEmail=no-reply@example.com
+EmailSettings__SmtpPassword='pa$$word#1'
 ```
 
 Two underscores stand for each level, see [Settings](Install.md#settings). A value with `$` or `#` needs single quotes around it, otherwise Docker
@@ -135,8 +135,8 @@ As shipped, only the computer itself can open LetsMeet. A web server on the same
 
 Do this again when the line shows up later. After `docker compose down`, Docker can choose another address.
 
-The [sign-in with Windows](Sign-In.md#windows-sign-in) does not go together with a proxy. For that, take [Windows](Install-Windows.md) or
-[Linux](Install-Linux.md) without a container.
+The [sign-in with Windows](Sign-In.md#windows-sign-in) needs a proxy that gives every browser a connection of its own, see
+[Windows sign-in and proxies](Sign-In.md#windows-sign-in-and-proxies).
 
 ## Update, backup and restore
 
@@ -191,7 +191,7 @@ The scripts check a few things and then run these commands. You can run them you
 |---|---|
 | Image | `letsmeet`, built on your computer. Docker never looks for it on the internet |
 | Port | 8080 in the container, `127.0.0.1:5300` on the computer |
-| Data | the volume `letsmeet_data`, a folder that Docker looks after. The container sees it as `/data` |
+| Data | the volume `letsmeet_data`, a folder that Docker looks after. The container sees it as `/app/data` |
 | User | number 1654, without special rights. Not root |
 | Writing | only into the volume and into `/tmp/letsmeet`, which is in memory |
 | Log | the last 100 MB |

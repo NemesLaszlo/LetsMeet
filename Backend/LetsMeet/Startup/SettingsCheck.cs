@@ -3,7 +3,7 @@ using CommonLibraries.AspNetCore.SecurityHeaders;
 using CommonLibraries.Core.Helpers;
 using LetsMeet.Common;
 
-namespace LetsMeet;
+namespace LetsMeet.Startup;
 
 /// <summary>Finds settings that contradict each other or have the wrong form, before anything uses them.</summary>
 internal static class SettingsCheck
@@ -15,17 +15,25 @@ internal static class SettingsCheck
         Redis
     }
 
+    /// <summary>Ends the start when a setting is wrong. The services would take a default for it, or fail without naming it.</summary>
+    public static void ThrowIfWrong(IConfiguration configuration, IHostEnvironment environment)
+    {
+        var problems = FindProblems(configuration, environment.EnvironmentName);
+        if (problems.Count > 0)
+            throw new SettingsException(problems);
+    }
+
     /// <param name="configuration">The settings.</param>
     /// <param name="environment">The name of the environment, such as <c>Production</c>.</param>
     /// <returns>One sentence for each problem, without secrets.</returns>
     public static IReadOnlyList<string> FindProblems(IConfiguration configuration, string environment) =>
     [
         .. checkHttp(configuration),
-        .. Database.Startup.CheckDatabaseSettings(configuration),
+        .. Database.StartupExtensions.CheckDatabaseSettings(configuration),
         .. checkCache(configuration),
-        .. Services.FileStorage.Startup.CheckFileStorageSettings(configuration),
+        .. Services.FileStorage.StartupExtensions.CheckFileStorageSettings(configuration),
         .. Services.Email.StartupExtensions.CheckEmailSettings(configuration, environment),
-        .. Common.Startup.CheckFeatureSettings(configuration, environment),
+        .. Common.StartupExtensions.CheckFeatureSettings(configuration, environment),
         .. Services.Activities.Startup.CheckTimeZones()
     ];
 
@@ -33,6 +41,8 @@ internal static class SettingsCheck
     {
         var problems = new List<string>();
         configuration.ReadSection<SecurityHeadersSettings>("SecurityHeaders", problems);
+        configuration.ReadSection<SwaggerSettings>("Swagger", problems);
+        problems.AddRange(checkSwitch(configuration, "UseDetailedExceptions"));
         var settings = configuration.ReadSection<HttpSettings>("HttpSettings", problems);
         foreach (var url in settings.Urls)
             // "+" and "*" stand for all addresses of the computer, and are no host names.
@@ -42,6 +52,13 @@ internal static class SettingsCheck
         if (!string.IsNullOrWhiteSpace(settings.PublicUrl) && !isPublicUrl(settings.PublicUrl))
             problems.Add($"HttpSettings:PublicUrl is \"{settings.PublicUrl}\", but it has to be an address such as https://letsmeet.example.com.");
         return problems;
+    }
+
+    private static IEnumerable<string> checkSwitch(IConfiguration configuration, string path)
+    {
+        var text = configuration[path];
+        if (!string.IsNullOrEmpty(text) && !bool.TryParse(text, out _))
+            yield return $"{path} has to be true or false.";
     }
 
     private static List<string> checkCache(IConfiguration configuration)
@@ -89,5 +106,10 @@ internal static class SettingsCheck
         public string PublicUrl { get; set; } = "";
 
         public CorsHeaders Cors { get; set; } = new();
+    }
+
+    private sealed class SwaggerSettings
+    {
+        public bool Enabled { get; set; }
     }
 }

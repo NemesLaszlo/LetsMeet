@@ -67,22 +67,22 @@ It has nothing to do with signing in. Sessions are in the database and are valid
 
    | Setting | Default | Value for several servers |
    |---|---|---|
-   | `DatabaseSettings:Type` | `Sqlite` | `Postgres`, `SqlServer` or `MySql` |
-   | `DatabaseSettings:ConnectionString` | empty | the server, the database and the login |
+   | `ConnectionStrings:InternalDbType` | `Sqlite` | `MsSql`, `Postgres` or `MySql` |
+   | `ConnectionStrings:InternalDb` | `Data Source=database.db` | the server, the database and the login |
    | `CacheSettings:Type` | `InMemory` | `Redis` |
    | `CacheSettings:RedisCacheSettings:Configuration` | empty | address and options of Redis, for example `redis.example.com:6380,password=...,ssl=true` |
-   | `FileStorage:Type` | `Physical` | a store that all servers reach, or `Physical` with the share in `FileStorage:Physical:Folder` |
+   | `FileStorage:Type` | `Physical` | a store that all servers reach, or `Physical` with the share in `FileStorage:Physical:RootPath` |
    | `HttpSettings:PublicUrl` | empty | the address of the proxy, as people type it |
    | `HttpSettings:TrustedProxies` | empty | the addresses of the proxy |
 
    As environment variables:
 
    ```
-   DatabaseSettings__Type=Postgres
-   DatabaseSettings__ConnectionString=Host=db.example.com;Port=5432;Database=letsmeet;Username=letsmeet;Password=...
+   ConnectionStrings__InternalDbType=Postgres
+   ConnectionStrings__InternalDb=Host=db.example.com;Port=5432;Database=letsmeet;Username=letsmeet;Password=...
    CacheSettings__Type=Redis
    CacheSettings__RedisCacheSettings__Configuration=redis.example.com:6380,password=...,ssl=true
-   FileStorage__Physical__Folder=/mnt/letsmeet
+   FileStorage__Physical__RootPath=/mnt/letsmeet
    HttpSettings__PublicUrl=https://letsmeet.example.com
    HttpSettings__TrustedProxies__0=10.20.30.4
    ```
@@ -93,7 +93,9 @@ It has nothing to do with signing in. Sessions are in the database and are valid
 These settings apply after a restart.
 
 **The application cannot see that there is a second server.** If one of these steps is forgotten, it starts anyway. With the cache in memory, comments
-reach people on the other server up to half a minute late. With a folder that is not shared, photos are missing for half of the requests.
+reach people on the other server up to half a minute late. With a folder that is not shared, photos are missing for half of the requests. The log says
+at the start which settings support a single node only, a node being one server: as a note, and on Kubernetes as a warning. The Helm chart for
+Kubernetes checks the settings, and it refuses more than one server with SQLite, with the cache in memory or with a folder that cannot be shared.
 
 ## Check that it works
 
@@ -152,7 +154,7 @@ It has a name, ports and volumes of its own, so it does not touch an installatio
 | Mails about activities that are not sent yet | database |
 | Mails for a forgotten password or a new address | sent at once and not stored |
 | Which live connection is on which server | the memory of that server |
-| Log files | the folder `logs` in the data folder of each server. Servers that share the data folder show the files of all of them on the page "Log files", others only their own |
+| Log files | the folder `Logs` in the data folder of each server. Servers that share the data folder show the files of all of them on the page "Log files", others only their own |
 
 ### Two servers at the same moment
 
