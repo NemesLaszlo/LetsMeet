@@ -63,5 +63,12 @@
     "typescript-eslint": "^8.77.0",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@hey-api/openapi-ts": {
+      "cross-spawn": "^7.1.2",
+      "js-yaml": "^4.3.3",
+      "semver": "^7.8.6"
+    }
   }
 }

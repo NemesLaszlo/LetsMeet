@@ -1,0 +1,17 @@
+.calendar {
+  display: grid;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.cell {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+.rail {
+  padding-block: 0.75rem;
+  border: 1px solid var(--app-line);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+}

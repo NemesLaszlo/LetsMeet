@@ -7,16 +7,19 @@ interface Props {
   /** The heading and the title of the browser tab. While the data loads, say what kind of page it is, for example "Member". */
   title: string;
   description?: ReactNode;
+  /** A picture above the heading. */
+  banner?: ReactNode;
   /** The main action of the page, next to the heading. */
   actions?: ReactNode;
   children: ReactNode;
 }
 
 /** The frame of every page: one heading, which is there in every state, and the content. */
-export function Page({ title, description, actions, children }: Props) {
+export function Page({ title, description, banner, actions, children }: Props) {
   useDocumentTitle(title);
   return (
     <>
+      {banner}
       <Group className={classes.head} justify="space-between" gap="sm">
         <div className={classes.texts}>
           <Title order={1} tabIndex={-1}>

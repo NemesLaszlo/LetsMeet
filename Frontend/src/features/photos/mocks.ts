@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'msw';
 import { http, HttpResponse } from 'msw/http';
-import type { World } from '../../mocks/handlers';
+import type { World } from '../../mocks/world';
 import { portrait } from '../../mocks/portrait';
 
 export function photoMocks(_world: World): RequestHandler[] {

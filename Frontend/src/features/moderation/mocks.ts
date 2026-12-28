@@ -7,7 +7,7 @@ import type {
   ReportsCreateResponses,
 } from '../../api/generated';
 import { answer, refuse } from '../../mocks/answers';
-import type { World } from '../../mocks/handlers';
+import type { World } from '../../mocks/world';
 
 export function moderationMocks(world: World): RequestHandler[] {
   return [

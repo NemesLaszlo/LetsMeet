@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw/http';
 import type { Credentials, FirstAdministrator, SignInMethods } from '../../api/account';
 import type { AppGetInfoData, AppGetInfoResponses } from '../../api/generated';
 import { answer, refuse } from '../../mocks/answers';
-import type { World } from '../../mocks/handlers';
+import type { World } from '../../mocks/world';
 import { people, type Person } from '../../mocks/people';
 import { holding } from '../../mocks/permissions';
 

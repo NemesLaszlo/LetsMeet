@@ -14,7 +14,7 @@ Node `^24.15` or `>=26`. Run them in this folder.
 | `npm run dev:mocks` | the same without a backend: answers come from `mocks.ts`. `MOCKS` holds a scenario, such as `{"user":"sam"}` |
 | `npm run build` | production build in `dist/`; it must not print a warning |
 | `npm run typecheck`, `npm run lint`, `npm run format:check` | TypeScript, ESLint without a warning, Prettier (`npm run format` writes) |
-| `npm run api` | writes `src/api/generated/` from `../Backend/LetsMeet/openapi.json`, which the build of the backend writes |
+| `npm run api` | writes `src/api/generated/` from `../Backend/openapi.json`, which the build of the backend writes |
 | `npm run api:check` | the same, and fails when that changed anything |
 | `npm test` | unit tests (Vitest, `*.test.ts(x)` next to the code) |
 | `npm run e2e` | Playwright at four sizes against `dist/`, so **build first**. With `SCREENSHOTS=<folder>` it also writes the pictures |
@@ -33,7 +33,7 @@ http://localhost:4230/e2e/parts/ shows every shared part on one page.
 | `src/features/<name>/` | the pages, with `routes.tsx`, `mocks.ts` and tests of their own |
 | `src/shared/` | what more than one feature uses. `brand.ts` has the name and the start page, `paths.ts` every address |
 | `src/theme/` | colors and sizes of all Mantine components |
-| `src/mocks/` | the stand-in for the server in tests: people, scenarios. Not in the build |
+| `src/mocks/` | the stand-in for the server in tests: people, scenarios, `world.ts` with what it remembers, and `demo/` with the invented members and activities. Not in the build |
 | `e2e/` | browser tests; `support.ts` has the checks that every page has to pass |
 
 A feature imports from `api`, `shared` and itself, never from another feature or from `app`. ESLint checks that.
@@ -107,20 +107,25 @@ Hiding something is only for the eyes. The server refuses everybody without the 
 
 | Part | Use |
 | --- | --- |
-| `<Page title description actions>` | the frame of every page, with its one `<h1>` and the title of the tab |
+| `<Page title description banner actions>` | the frame of every page, with its one `<h1>` and the title of the tab |
 | `<Form form send submitLabel>` | every form, with `useForm` of Mantine. Errors of the server land at their fields, the others above the button. `fieldOfCode` names the field of a code such as `UserNameTaken` |
 | `<PasswordField>` | every field for a password, instead of `PasswordInput` of Mantine |
 | `form/rules.ts` | `required`, `optional`, `maxLength`, `email`, `newUserName`, `newPassword`, put together with `rules(…)` |
 | `useAction(action)` | a click that asks the server, such as "Join": ignores more clicks while it runs, shows what failed |
+| `useSwitch(isOn, change)` | something that is on or off for the person, such as going there: changes at once, and back when the server refuses |
+| `useNow()` | the present moment, which moves on while the page is open |
 | `confirm({ title, text, confirm, danger })` | asks before something is lost; resolves to `true` or `false` |
 | `<Dialog title opened onClose>` | a dialog with a form; it fills the screen of a phone |
 | `toasts.done(text)`, `toasts.failed(error)` | a short message. A success disappears, an error stays until it is closed |
 | `<QueryView>`, `<StatePanel>`, `<ErrorPanel>` | the states of a page |
+| `shownData(query)` | the data for what is outside of `<QueryView>`, such as the title: nothing once the server says that it is gone |
+| `useParts(options, byCursor)`, `<PartsView>` | a list that loads in parts. The options are the `…InfiniteOptions` of the generated client; `byOffset` is for lists that count their items |
 | `<DataTable>`, `<Pager>` | rows with several values, as cards on a phone; pages of a list |
 | `DatePicker`, `DateTimePicker`, `TimePicker` of `@mantine/dates` | the theme gives them their sizes, names and AM/PM. Import them in the page that needs them, because they are large |
 | `<PermissionMatrix offered value onChange>` | the table of permissions with checkboxes, cards where it is narrow. `offered` is the list of the server. In a `<Dialog>` give the dialog `size="xl"` |
 | `<Badge tone>`, `<MemberAvatar>`, `<CategoryPicture>` | the one badge, the photo or first letters of a member, the drawing of a category |
 | `<MemberCard member note action>`, `<FollowButton>` | a member in a list, and following them. The button changes at once and back when it fails; it is not there for oneself |
+| `<MemberList>`, `<ActivityList>` | whole lists of these cards in parts, activities also with a heading for each day |
 | `<ActivityCard activity withDay>` | an activity in a list, with the time of the reader and the one of the place |
 | `activity/time.ts` | every day and hour, always for a time zone that is named. No `toLocaleString` anywhere else |
 | `<ReportButton kind targetId name>`, `<ReportDialog>` | tells the moderators about something. Not for what is one's own |

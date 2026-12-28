@@ -39,6 +39,17 @@ Object.defineProperty(document, 'fonts', {
   writable: true,
   value: { addEventListener: vi.fn(), removeEventListener: vi.fn() },
 });
+/** Nothing ever comes into view, so a list loads its next part only when a test presses the button. */
+window.IntersectionObserver = class {
+  observe = vi.fn();
+  unobserve = vi.fn();
+  disconnect = vi.fn();
+  takeRecords = vi.fn(() => []);
+  root = null;
+  rootMargin = '';
+  scrollMargin = '';
+  thresholds = [];
+};
 window.ResizeObserver = class {
   observe = vi.fn();
   unobserve = vi.fn();

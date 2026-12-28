@@ -5,7 +5,8 @@
 
   &[data-shape='band'] {
     width: 100%;
-    height: clamp(6rem, 18vw, 10rem);
+    /* As it is drawn. Cut to a lower band, a bottle would lose its neck. */
+    aspect-ratio: 3;
   }
 
   &[data-shape='tile'] {

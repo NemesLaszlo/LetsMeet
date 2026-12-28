@@ -10,26 +10,15 @@ import { memberMocks } from '../features/members/mocks';
 import { moderationMocks } from '../features/moderation/mocks';
 import { photoMocks } from '../features/photos/mocks';
 import { refuse } from './answers';
-import { people, type Person } from './people';
-import { holding } from './permissions';
 import type { Scenario } from './scenario';
-
-/** What the stand-in remembers between two requests. */
-export interface World {
-  scenario: Scenario;
-  user: Person | null;
-}
+import { createWorld } from './world';
 
 /**
  * The stand-in for the server, one for each test. The unit tests, the browser tests and `npm run dev:mocks` use the same one. Nothing of it
  * is in the build. Each feature has its answers in its own `mocks.ts`.
  */
 export function createHandlers(scenario: Scenario = {}): RequestHandler[] {
-  const person = people.find(({ userName }) => userName === scenario.user) ?? null;
-  const world: World = {
-    scenario,
-    user: person && scenario.holds ? { ...person, permissions: holding(scenario.holds) } : person,
-  };
+  const world = createWorld(scenario);
   return [
     ...(scenario.broken ?? []).map(({ path, how }) =>
       http.all(`*${path}*`, async () => {

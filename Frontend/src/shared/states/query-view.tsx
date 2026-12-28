@@ -1,13 +1,20 @@
 import { Button, Text, VisuallyHidden } from '@mantine/core';
-import type { UseQueryResult } from '@tanstack/react-query';
 import { type ReactNode, useRef } from 'react';
 import { toAppError } from '../../api/app-error';
 import { ErrorPanel } from './error-panel';
+import { shownData } from './shown-data';
 import classes from './states.module.css';
 
 interface Props<T> {
-  /** The generated client gives the errors the type of the answer, but what it throws is an `AppError`. */
-  query: UseQueryResult<T, unknown>;
+  /** The result of `useQuery`, or what a list that loads in parts makes of its own. */
+  query: {
+    data: T | undefined;
+    /** The generated client gives it the type of the answer, but what it throws is an `AppError`. */
+    error: unknown;
+    isError: boolean;
+    isFetching: boolean;
+    refetch: () => Promise<unknown>;
+  };
   /** Skeletons in the shape of the content. */
   loading: ReactNode;
   /** The content. An empty list shows a `StatePanel` here. */
@@ -20,7 +27,8 @@ interface Props<T> {
  */
 export function QueryView<T>({ query, loading, children }: Props<T>) {
   const place = useRef<HTMLDivElement>(null);
-  const { data, isFetching } = query;
+  const { isFetching } = query;
+  const data = shownData(query);
   const error = query.isError ? toAppError(query.error) : null;
 
   function retry(): void {
@@ -30,8 +38,7 @@ export function QueryView<T>({ query, loading, children }: Props<T>) {
   }
 
   function content(): ReactNode {
-    const gone = error?.kind === 'notFound' || error?.kind === 'forbidden';
-    if (error && (data === undefined || gone)) {
+    if (error && data === undefined) {
       return <ErrorPanel error={error} retry={retry} retrying={isFetching} />;
     }
     if (data === undefined) {

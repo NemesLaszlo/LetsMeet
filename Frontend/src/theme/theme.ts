@@ -188,10 +188,13 @@ export const colorVariables: CSSVariablesResolver = () => ({
     '--mantine-color-placeholder': '#92969d',
     '--mantine-color-anchor': navy[3],
     '--mantine-color-error': red[3],
-    // Mantine makes them nearly black.
+    // The quiet buttons. Mantine makes their ground nearly black, and red text nearly white.
     '--mantine-color-navy-light': '#2d3557',
     '--mantine-color-navy-light-hover': '#353f67',
     '--mantine-color-navy-light-color': navy[1],
+    '--mantine-color-red-light': '#45272b',
+    '--mantine-color-red-light-hover': '#522d32',
+    '--mantine-color-red-light-color': red[2],
     '--mantine-color-default': '#2c2e32',
     '--mantine-color-default-hover': '#36383d',
     '--mantine-color-default-border': '#4a4d53',

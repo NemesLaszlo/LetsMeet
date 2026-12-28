@@ -18,11 +18,13 @@ interface Props {
 export function MemberCard({ member, note, action }: Props) {
   return (
     <div className={classes.card}>
-      <Link to={paths.member(member.id)} className={classes.link}>
-        <MemberAvatar name={member.displayName} photoId={member.mainPhotoId} />
-        <span className={classes.name}>{member.displayName}</span>
-      </Link>
-      {note && <Badge>{note}</Badge>}
+      <div className={classes.who}>
+        <Link to={paths.member(member.id)} className={classes.link}>
+          <MemberAvatar name={member.displayName} photoId={member.mainPhotoId} />
+          <span className={classes.name}>{member.displayName}</span>
+        </Link>
+        {note && <Badge>{note}</Badge>}
+      </div>
       {action && <div className={classes.action}>{action}</div>}
     </div>
   );

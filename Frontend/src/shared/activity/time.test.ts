@@ -1,11 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   clock,
   dayOf,
   isKnownZone,
   isSameClock,
   longDay,
+  momentsOf,
+  nearDay,
   shortDay,
+  startOfDay,
   timeAtPlace,
   zoneName,
 } from './time';
@@ -45,6 +48,43 @@ it('follows the clocks when they change', () => {
   expect(plain(clock('2027-03-14T17:00:00Z', newYork))).toBe('1:00 PM');
   expect(isSameClock('2027-01-10T12:00:00Z', 'Europe/London', 'UTC')).toBe(true);
   expect(isSameClock('2027-07-10T12:00:00Z', 'Europe/London', 'UTC')).toBe(false);
+});
+
+describe('momentsOf', () => {
+  const read = (local: string, zone: string) =>
+    momentsOf(local, zone).map((moment) => moment.toISOString());
+
+  it.each([
+    ['2027-01-14T18:00', budapest, ['2027-01-14T17:00:00.000Z']],
+    ['2027-07-14T18:00', budapest, ['2027-07-14T16:00:00.000Z']],
+    ['2027-01-15T02:00', tokyo, ['2027-01-14T17:00:00.000Z']],
+    ['2027-01-14T18:00', 'UTC', ['2027-01-14T18:00:00.000Z']],
+    // The clocks go forward from 2 to 3 in Budapest on March 28, 2027.
+    ['2027-03-28T01:59', budapest, ['2027-03-28T00:59:00.000Z']],
+    ['2027-03-28T02:30', budapest, []],
+    ['2027-03-28T03:00', budapest, ['2027-03-28T01:00:00.000Z']],
+    // And back from 3 to 2 on October 31.
+    ['2027-10-31T02:30', budapest, ['2027-10-31T00:30:00.000Z', '2027-10-31T01:30:00.000Z']],
+    ['2027-10-31T03:00', budapest, ['2027-10-31T02:00:00.000Z']],
+    // In New York on November 7.
+    ['2027-11-07T01:30', newYork, ['2027-11-07T05:30:00.000Z', '2027-11-07T06:30:00.000Z']],
+  ])('%s in %s', (local, zone, moments) => {
+    expect(read(local, zone)).toEqual(moments);
+  });
+});
+
+it('begins a day at one when the clocks go forward at midnight', () => {
+  expect(startOfDay('2027-01-14', budapest).toISOString()).toBe('2027-01-13T23:00:00.000Z');
+  expect(startOfDay('2027-04-30', 'Africa/Cairo').toISOString()).toBe('2027-04-29T22:00:00.000Z');
+});
+
+it('calls the next two days by their names', () => {
+  vi.useFakeTimers({ now: new Date('2027-01-14T22:30:00Z') });
+  expect(nearDay('2027-01-14', budapest)).toBe('Today');
+  expect(nearDay('2027-01-15', budapest)).toBe('Tomorrow');
+  expect(nearDay('2027-01-16', budapest)).toBeNull();
+  expect(nearDay('2027-01-15', tokyo)).toBe('Today');
+  vi.useRealTimers();
 });
 
 it('leaves the year away only in the present one', () => {
