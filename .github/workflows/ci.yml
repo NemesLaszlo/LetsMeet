@@ -152,7 +152,7 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
-      # Fails when Backend/LetsMeet/openapi.json has changed and nobody has generated the client of the API again.
+      # Fails when Backend/openapi.json has changed and nobody has generated the client of the API again.
       - run: npm run api:check
       - run: npm test
       - name: Known vulnerabilities in what is shipped

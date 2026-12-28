@@ -27,11 +27,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- For the frontend, which makes its client from it. The application does not read it. -->
-    <Content Update="openapi.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
-  </ItemGroup>
-
-  <ItemGroup>
     <!-- The same file is the template that brings new settings into the appsettings.json of an installation. It is only in the
          published application, so running from this folder does not rewrite the file of the project. -->
     <None Include="appsettings.json" Link="appsettings.template.json" CopyToPublishDirectory="Always" CopyToOutputDirectory="Never" />

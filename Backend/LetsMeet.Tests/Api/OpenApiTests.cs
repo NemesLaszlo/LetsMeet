@@ -40,7 +40,7 @@ public sealed class OpenApiTests
     public async Task The_file_describes_the_API()
     {
         var current = _document.ToJsonString(format) + "\n";
-        var file = Path.Combine(TestFolders.Backend, "LetsMeet/openapi.json");
+        var file = Path.Combine(TestFolders.Backend, "openapi.json");
         if (Environment.GetEnvironmentVariable("LETSMEET_WRITE_OPENAPI") == "1")
             await File.WriteAllTextAsync(file, current);
         Assert.That((await File.ReadAllTextAsync(file)).ReplaceLineEndings("\n"), Is.EqualTo(current), "see \"The API\" in Backend/CLAUDE.md");

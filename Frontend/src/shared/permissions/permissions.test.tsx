@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { OfferedPermission } from '../../api/account';
 import { offeredPermissions } from '../../mocks/permissions';
 import { show } from '../../mocks/render';
-import contract from '../../../../Backend/LetsMeet/openapi.json';
+import contract from '../../../../Backend/openapi.json';
 import { PermissionMatrix } from './permission-matrix';
 import { change, withIncluded } from './selection';
 import { permissionTexts } from './texts';

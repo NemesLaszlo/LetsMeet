@@ -2,7 +2,7 @@ import { defineConfig } from '@hey-api/openapi-ts';
 
 /** `npm run api` writes the client from the contract of the server, which the build of the backend writes. */
 export default defineConfig({
-  input: '../Backend/LetsMeet/openapi.json',
+  input: '../Backend/openapi.json',
   output: 'src/api/generated',
   plugins: [
     {
