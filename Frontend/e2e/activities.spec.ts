@@ -109,6 +109,19 @@ test('the list goes on when its end comes near', async ({ page }) => {
   await expect(page.getByRole('article')).toHaveCount(24);
 });
 
+test('nothing lies over the people who go while the page scrolls', async ({ page }) => {
+  await open(page, museum, { user: 'bob' });
+  await ready(page, 'Museum night');
+  await expect(page.getByRole('list', { name: 'Comments' })).toBeVisible();
+  await page.evaluate(() => scrollTo(0, 400));
+  const bottomOf = (name: string) =>
+    page.getByRole('region', { name }).evaluate((one) => one.getBoundingClientRect().bottom);
+  const top = await page
+    .getByRole('heading', { name: /going$/ })
+    .evaluate((one) => one.getBoundingClientRect().top);
+  expect(await bottomOf('When and where')).toBeLessThan(top);
+});
+
 test('from the form to the page, joined and left by others', async ({ page }) => {
   await open(page, '/activities/new', { user: 'bob' });
   await ready(page, 'New activity');

@@ -9,8 +9,9 @@ import { createMemoryRouter, type RouteObject, RouterProvider } from 'react-rout
 import { routes } from '../app/routes';
 import { createQueryClient } from '../shared/session/query-client';
 import { colorVariables, theme } from '../theme/theme';
-import { createHandlers } from './handlers';
+import { createStandIn } from './handlers';
 import type { Scenario } from './scenario';
+import { connectTo } from './socket';
 import { mockServer } from './test-setup';
 
 /** Starts the whole application at an address, against the stand-in for the server. */
@@ -27,7 +28,9 @@ export function show(
 }
 
 function open(routes: RouteObject[], path: string, scenario: Scenario) {
-  mockServer.use(...createHandlers(scenario));
+  const { handlers, world } = createStandIn(scenario);
+  mockServer.use(...handlers);
+  connectTo(world.hub);
   const client: QueryClient = createQueryClient();
   client.setDefaultOptions({
     ...client.getDefaultOptions(),
@@ -48,6 +51,7 @@ function open(routes: RouteObject[], path: string, scenario: Scenario) {
     user: userEvent.setup(),
     client,
     router,
+    world,
     /** The address with its search part, as the browser would show it. */
     address: () => router.state.location.pathname + router.state.location.search,
   };

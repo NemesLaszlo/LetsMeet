@@ -11,16 +11,27 @@ import { moderationMocks } from '../features/moderation/mocks';
 import { photoMocks } from '../features/photos/mocks';
 import { refuse } from './answers';
 import type { Scenario } from './scenario';
-import { createWorld } from './world';
+import { createWorld, type World } from './world';
 
 /**
  * The stand-in for the server, one for each test. The unit tests, the browser tests and `npm run dev:mocks` use the same one. Nothing of it
  * is in the build. Each feature has its answers in its own `mocks.ts`.
  */
-export function createHandlers(scenario: Scenario = {}): RequestHandler[] {
+export function createStandIn(scenario: Scenario = {}): StandIn {
   const world = createWorld(scenario);
+  return { world, handlers: handlersOf(world) };
+}
+
+export interface StandIn {
+  /** Its answers. */
+  handlers: RequestHandler[];
+  /** What it remembers. A test can change it, as if somebody else had done something. */
+  world: World;
+}
+
+function handlersOf(world: World): RequestHandler[] {
   return [
-    ...(scenario.broken ?? []).map(({ path, how }) =>
+    ...(world.scenario.broken ?? []).map(({ path, how }) =>
       http.all(`*${path}*`, async () => {
         if (how === 'hang') await delay('infinite');
         if (typeof how !== 'number') return HttpResponse.error();

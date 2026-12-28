@@ -9,6 +9,20 @@ configure({ asyncUtilTimeout: 10_000 });
 
 export const mockServer = setupServer();
 
+// The real library, with a WebSocket that needs no network.
+vi.mock('@microsoft/signalr', async (original) => {
+  const library = await original<typeof import('@microsoft/signalr')>();
+  const { HubSocket } = await import('./socket');
+  class HubConnectionBuilder extends library.HubConnectionBuilder {
+    override withUrl(url: string, options?: object | number) {
+      // The library takes it, but its types keep quiet about it.
+      const ours: object = { ...(options as object), WebSocket: HubSocket };
+      return super.withUrl(url, ours);
+    }
+  }
+  return { ...library, HubConnectionBuilder };
+});
+
 beforeAll(() => mockServer.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => {
   cleanup();

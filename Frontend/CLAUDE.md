@@ -11,7 +11,7 @@ Node `^24.15` or `>=26`. Run them in this folder.
 | --- | --- |
 | `npm ci` | installs the packages of the lock file |
 | `npm run dev` | development server on http://localhost:4230; `/api`, `/hubs` and `/health` go to http://localhost:5300 (`BACKEND` changes that) |
-| `npm run dev:mocks` | the same without a backend: answers come from `mocks.ts`. `MOCKS` holds a scenario, such as `{"user":"sam"}` |
+| `npm run dev:mocks` | the same without a backend: answers come from `mocks.ts`. `MOCKS` holds a scenario, such as `{"user":"sam"}`. It has no hub, so the comments say "Reconnecting" and ask every five seconds |
 | `npm run build` | production build in `dist/`; it must not print a warning |
 | `npm run typecheck`, `npm run lint`, `npm run format:check` | TypeScript, ESLint without a warning, Prettier (`npm run format` writes) |
 | `npm run api` | writes `src/api/generated/` from `../Backend/openapi.json`, which the build of the backend writes |
@@ -33,7 +33,7 @@ http://localhost:4230/e2e/parts/ shows every shared part on one page.
 | `src/features/<name>/` | the pages, with `routes.tsx`, `mocks.ts` and tests of their own |
 | `src/shared/` | what more than one feature uses. `brand.ts` has the name and the start page, `paths.ts` every address |
 | `src/theme/` | colors and sizes of all Mantine components |
-| `src/mocks/` | the stand-in for the server in tests: people, scenarios, `world.ts` with what it remembers, and `demo/` with the invented members and activities. Not in the build |
+| `src/mocks/` | the stand-in for the server in tests: people, scenarios, `world.ts` with what it remembers, `hub.ts` for the messages about comments, and `demo/` with the invented members and activities. Not in the build |
 | `e2e/` | browser tests; `support.ts` has the checks that every page has to pass |
 
 A feature imports from `api`, `shared` and itself, never from another feature or from `app`. ESLint checks that.
@@ -47,7 +47,7 @@ Several people build features at the same time, so a feature is built in its own
 | Signing in, registration, password | `account/`, without `own/` | `e2e/account.spec.ts` |
 | Own account | `account/own/` | `e2e/own-account.spec.ts` |
 | Activities | `activities/` | `e2e/activities.spec.ts` |
-| Comments | `comments/` | `e2e/comments.spec.ts`, new |
+| Comments | `comments/` | `e2e/comments.spec.ts` |
 | Members, photos | `members/`, `photos/` | `e2e/members.spec.ts` |
 | Moderation | `moderation/` | `e2e/moderation.spec.ts` |
 | Users | `admin/users/` | `e2e/users.spec.ts` |
@@ -114,6 +114,7 @@ Hiding something is only for the eyes. The server refuses everybody without the 
 | `form/rules.ts` | `required`, `optional`, `maxLength`, `email`, `newUserName`, `newPassword`, put together with `rules(…)` |
 | `useAction(action)` | a click that asks the server, such as "Join": ignores more clicks while it runs, shows what failed |
 | `useSwitch(isOn, change)` | something that is on or off for the person, such as going there: changes at once, and back when the server refuses |
+| `useFocusAfterRemoval(container, ids)` | moves the focus to the next item after one of a list was deleted |
 | `useNow()` | the present moment, which moves on while the page is open |
 | `confirm({ title, text, confirm, danger })` | asks before something is lost; resolves to `true` or `false` |
 | `<Dialog title opened onClose>` | a dialog with a form; it fills the screen of a phone. Nobody can close it while its `<Form>` is being sent |
@@ -145,7 +146,7 @@ Hiding something is only for the eyes. The server refuses everybody without the 
 - **The focus never gets lost.** Use `aria-disabled` instead of `disabled` on a button that was just pressed. When an item is removed from a list,
   move the focus to its neighbor or to the heading.
 - **A file cannot be sent in a unit test**, because Vitest cannot read the files of jsdom. Send it in a browser test, as `e2e/members.spec.ts` does.
-- `crypto.randomUUID` is missing without HTTPS. Use `crypto.getRandomValues` for ids that the browser makes.
+- `crypto.randomUUID` is missing without HTTPS. `newId()` makes the ids that the browser gives.
 - Errors are `AppError`. Its `message` can be shown as it is. Do not write `catch` blocks with texts of their own.
 
 ## Look
@@ -158,6 +159,23 @@ Hiding something is only for the eyes. The server refuses everybody without the 
 - Nothing is fixed to the bottom of the screen, and nothing needs hovering.
 - No controls of the browser and no stars at labels. A field that may stay empty says "(optional)".
 - American spelling. Say what happened and what to do next. Pictures of people are drawn, never photos.
+
+## Comments
+
+The page hears about new comments through SignalR, but never relies on it: a message can get lost, come twice or come late.
+
+| File in `src/features/comments/` | What |
+| --- | --- |
+| `merge.ts` | puts the list, the messages and the changes together, without anything of React. A new rule about the order or about removed comments belongs here, with a test |
+| `connection.ts` | the only file that knows SignalR. It connects, joins the activity after every new connection, and tries again when the connection is lost |
+| `catch-up.ts` | asks for everything after the last known number: after joining, when a number is missing, every 30 seconds, and every 5 without a connection. Its answer also tells that the session has ended or the activity is gone, which the connection does not |
+| `use-comments.ts` | connects the three with the page |
+
+- The comments are never loaded again as a whole, because that would drop the older parts. Change them only through the functions of `merge.ts`.
+- `lastSequence` of an older part says nothing about newer comments and is not used.
+- A comment that is sent again keeps its id, so the server stores it once.
+- In a unit test `openApp` gives the `world`: `write(world, …)` and `remove(world, …)` of `mocks.ts` do what somebody else would do, and
+  `isLost: true` loses the message. `world.hub.drop()` cuts the connection. In a browser test it comes from `createStandIn`.
 
 ## Photos
 

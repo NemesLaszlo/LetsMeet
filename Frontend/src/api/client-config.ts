@@ -25,7 +25,9 @@ async function send(request: Request): Promise<Response> {
     if (request.signal.aborted) throw error;
     throw new AppError('offline', { cause: error });
   }
-  if (!response.ok) throw errorFromAnswer(response.status, parse(body));
+  if (!response.ok) {
+    throw errorFromAnswer(response.status, parse(body), response.headers.get('Retry-After'));
+  }
   // An answer without content must not get one, not even an empty one.
   return new Response(body.byteLength ? body : null, response);
 }

@@ -29,6 +29,12 @@ export function shortDay(at: string, zone: string): string {
   });
 }
 
+/** "10:05 AM" for today, and with its day for every other one: "Thu, Jan 14, 10:05 AM". */
+export function dayAndClock(at: string, zone: string): string {
+  const isToday = nearDay(dayOf(at, zone), zone) === 'Today';
+  return isToday ? clock(at, zone) : `${shortDay(at, zone)}, ${clock(at, zone)}`;
+}
+
 /** "Thursday, January 14, 2027" */
 export function longDay(at: string, zone: string): string {
   return format(at, zone, { dateStyle: 'full' });

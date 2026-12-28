@@ -4,9 +4,6 @@
   gap: 0.875rem;
 
   @media (min-width: $md) {
-    /* Stays in view next to a long text. */
-    position: sticky;
-    top: 5.5rem;
     grid-area: facts;
     align-self: start;
   }

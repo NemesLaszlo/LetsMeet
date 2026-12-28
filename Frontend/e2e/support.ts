@@ -2,20 +2,28 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { getResponse } from 'msw';
 import { join } from 'node:path';
-import { createHandlers } from '../src/mocks/handlers';
+import { createStandIn } from '../src/mocks/handlers';
 import type { Scenario } from '../src/mocks/scenario';
 
 /**
- * Opens a page with the stand-in for the server behind it, the same one that the unit tests use. Two pages with the same `handlers` talk to
- * one server.
+ * Opens a page with the stand-in for the server behind it, the same one that the unit tests use. Two pages with the same one talk to one
+ * server.
  */
 export async function open(
   page: Page,
   path: string,
   scenario: Scenario = {},
-  handlers = createHandlers(scenario),
+  { handlers, world } = createStandIn(scenario),
 ): Promise<void> {
-  await page.route(/\/api\//, async (route) => {
+  await page.routeWebSocket(/\/hubs\//, (socket) => {
+    const { receive, closed } = world.hub.connect({
+      send: (text) => socket.send(text),
+      close: () => void socket.close(),
+    });
+    socket.onMessage((text) => receive(String(text)));
+    socket.onClose(closed);
+  });
+  await page.route(/\/(api|hubs)\//, async (route) => {
     const sent = route.request();
     const answer = await getResponse(
       handlers,

@@ -1,6 +1,8 @@
 import type { MemberCardDto } from '../api/generated';
 import { demoActivities, type DemoActivity } from './demo/activities';
+import { type DemoComment, demoComments } from './demo/comments';
 import { demoFollows, demoMembers, type DemoMember } from './demo/members';
+import { Hub } from './hub';
 import { people, type Person } from './people';
 import { holding } from './permissions';
 import type { Scenario } from './scenario';
@@ -13,16 +15,22 @@ export interface World {
   /** Who follows whom. */
   follows: { follower: string; followed: string }[];
   activities: DemoActivity[];
+  comments: DemoComment[];
+  /** The open pages that hear about new comments. */
+  hub: Hub;
 }
 
 export function createWorld(scenario: Scenario): World {
   const person = people.find(({ userName }) => userName === scenario.user) ?? null;
+  const activities = demoActivities();
   return {
     scenario,
     user: person && scenario.holds ? { ...person, permissions: holding(scenario.holds) } : person,
     members: demoMembers(),
     follows: demoFollows(),
-    activities: demoActivities(),
+    activities,
+    comments: demoComments(),
+    hub: new Hub((activityId) => activities.some(({ id }) => id === activityId)),
   };
 }
 

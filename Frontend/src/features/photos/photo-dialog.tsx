@@ -18,8 +18,8 @@ interface Props {
   /** The id of the photo that is shown large. */
   opened: string | null;
   onChange: (id: string | null) => void;
-  /** Runs before the photo at this place disappears from the list. */
-  onDelete: (index: number) => void;
+  /** Runs before this photo disappears from the list. */
+  onDelete: (id: string) => void;
 }
 
 /** One photo large, with the way to the next one and what the reader can do with it. */
@@ -60,7 +60,7 @@ function Content({ member, index, onChange, onDelete }: Omit<Props, 'opened'> & 
       danger: true,
     });
     if (!sure) return;
-    onDelete(index);
+    onDelete(id);
     await change(photosDelete({ path: { id } }));
     toasts.done('The photo is deleted.');
   });

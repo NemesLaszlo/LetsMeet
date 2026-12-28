@@ -4,15 +4,16 @@ import type { Plugin } from 'vite';
 
 /**
  * `npm run dev:mocks`: the development server answers `/api` itself, with the same answers as the tests. MOCKS holds a scenario as JSON,
- * for example `{"user":"sam"}`; without it, the administrator Ava is signed in.
+ * for example `{"user":"sam"}`; without it, the administrator Ava is signed in. There is no hub, so the comments say "Reconnecting" and
+ * ask every five seconds.
  */
 export function mockServer(): Plugin {
   return {
     name: 'mock-server',
     apply: 'serve',
     async configureServer(server) {
-      const { createHandlers } = await server.ssrLoadModule('/src/mocks/handlers.ts');
-      const handlers: RequestHandler[] = createHandlers(
+      const { createStandIn } = await server.ssrLoadModule('/src/mocks/handlers.ts');
+      const { handlers }: { handlers: RequestHandler[] } = createStandIn(
         JSON.parse(process.env.MOCKS ?? '{"user":"ava"}'),
       );
 

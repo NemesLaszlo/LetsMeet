@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createHandlers } from '../src/mocks/handlers';
+import { createStandIn } from '../src/mocks/handlers';
 import {
   checkPages,
   expectAccessible,
@@ -110,7 +110,7 @@ test('everything can be reached with the keyboard', async ({ page }) => {
 });
 
 test('signing out in one tab counts in the other one', async ({ page, context }) => {
-  const oneServer = createHandlers(member);
+  const oneServer = createStandIn(member);
   const other = await context.newPage();
   await open(page, '/account', member, oneServer);
   await ready(page, 'Account');

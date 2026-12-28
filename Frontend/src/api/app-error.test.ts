@@ -47,6 +47,17 @@ it('says what is wrong when only the photos cannot be reached', () => {
   });
 });
 
+it.each([
+  ['1', 'Too many. Try again in 1 second.'],
+  ['35', 'Too many. Try again in 35 seconds.'],
+  ['150', 'Too many. Try again in 3 minutes.'],
+  ['80000', 'Too many. Try again in 23 hours.'],
+  [null, 'Too many.'],
+  ['Mon, 04 Jan 2027 10:00:00 GMT', 'Too many.'],
+])('says with Retry-After %s: %s', (retryAfter, message) => {
+  expect(errorFromAnswer(429, { message: 'Too many.' }, retryAfter).message).toBe(message);
+});
+
 it('reads an answer that a proxy wrote', () => {
   expect(errorFromAnswer(502, '<html>').message).toContain('cannot be reached');
 });

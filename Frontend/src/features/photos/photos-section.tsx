@@ -1,11 +1,12 @@
 import { Stack, UnstyledButton } from '@mantine/core';
 import { IconPhoto } from '@tabler/icons-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useOutletContext } from 'react-router';
 import type { MemberDto } from '../../api/generated';
 import { Badge } from '../../shared/badge';
 import { useUser } from '../../shared/session/user-context';
 import { StatePanel } from '../../shared/states/state-panel';
+import { useFocusAfterRemoval } from '../../shared/use-focus-after-removal';
 import { AddPhoto } from './add-photo';
 import { PhotoDialog } from './photo-dialog';
 import classes from './photos.module.css';
@@ -18,17 +19,10 @@ export function Component() {
   const [opened, setOpened] = useState<string | null>(null);
   const { photos, displayName } = member;
   const section = useRef<HTMLDivElement>(null);
-  /** The place of the photo that is being deleted, and how many there were. */
-  const deleted = useRef<{ index: number; count: number }>(null);
-
-  useEffect(() => {
-    const gone = deleted.current;
-    deleted.current = null;
-    // The server can also have refused it, and this is a later change.
-    if (!gone || photos.length >= gone.count) return;
-    const thumbs = section.current?.querySelectorAll<HTMLElement>('li button');
-    (thumbs?.[Math.min(gone.index, thumbs.length - 1)] ?? section.current)?.focus();
-  }, [photos]);
+  const removing = useFocusAfterRemoval(
+    section,
+    photos.map(({ id }) => id),
+  );
 
   return (
     <Stack gap="lg" ref={section} tabIndex={-1}>
@@ -54,12 +48,7 @@ export function Component() {
           </li>
         ))}
       </ul>
-      <PhotoDialog
-        member={member}
-        opened={opened}
-        onChange={setOpened}
-        onDelete={(index) => (deleted.current = { index, count: photos.length })}
-      />
+      <PhotoDialog member={member} opened={opened} onChange={setOpened} onDelete={removing} />
     </Stack>
   );
 }

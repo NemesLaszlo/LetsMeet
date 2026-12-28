@@ -62,8 +62,15 @@ export function toAppError(error: unknown): AppError {
   return error instanceof AppError ? error : new AppError('unexpected', { cause: error });
 }
 
-/** Reads a refused answer. The body is `{ requestId, error, message, details }`, or anything when a proxy wrote it. */
-export function errorFromAnswer(status: number, body: unknown): AppError {
+/**
+ * Reads a refused answer. The body is `{ requestId, error, message, details }`, or anything when a proxy wrote it. `retryAfter` is the header
+ * of this name, which comes with a limit that was reached.
+ */
+export function errorFromAnswer(
+  status: number,
+  body: unknown,
+  retryAfter: string | null = null,
+): AppError {
   if (!isRecord(body)) return new AppError(kindOf(status));
   const code = textOf(body.error);
   const ownText = textsByCode.get(code ?? '');
@@ -71,12 +78,28 @@ export function errorFromAnswer(status: number, body: unknown): AppError {
   const kind = ownText ? 'server' : kindOf(status);
   // A text about an error inside the server helps nobody who uses the page.
   const internal = kind === 'server' || kind === 'offline';
+  const message = textOf(body.message);
+  const wait = waitText(Number(retryAfter));
   return new AppError(kind, {
-    message: internal ? ownText : textOf(body.message),
+    message: internal ? ownText : message && wait ? `${message} ${wait}` : message,
     code,
     fields: fieldsOf(body.details),
     requestId: textOf(body.requestId),
   });
+}
+
+/** The header can also be a date, which this server never sends. Then nothing is said about it. */
+function waitText(seconds: number): string | null {
+  if (!(seconds > 0)) return null;
+  const units = [
+    { name: 'hour', length: 3600 },
+    { name: 'minute', length: 60 },
+    { name: 'second', length: 1 },
+  ];
+  // "90 minutes" says more than "2 hours", so a unit begins at two of it.
+  const { name, length } = units.find((unit) => seconds >= 2 * unit.length) ?? units[2]!;
+  const count = Math.ceil(seconds / length);
+  return `Try again in ${count} ${name}${count === 1 ? '' : 's'}.`;
 }
 
 function kindOf(status: number): ErrorKind {
