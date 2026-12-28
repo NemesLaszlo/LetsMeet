@@ -93,9 +93,9 @@ it('shows the name and the logo that an administrator has set', async () => {
 });
 
 describe('the footer', () => {
-  it.each(['/activities', '/sign-in'])('has only the links that are set at %s', async (path) => {
+  it.each(['/activities', '/login'])('has only the links that are set at %s', async (path) => {
     openApp(path, {
-      user: path === '/sign-in' ? undefined : 'bob',
+      user: path === '/login' ? undefined : 'bob',
       app: {
         links: { privacy: 'https://example.com/privacy', contact: 'mailto:team@example.com' },
       },

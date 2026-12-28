@@ -20,7 +20,7 @@ public class ReportsController(IReportService reports) : ControllerBase
     [ProducesResponseType<ReportIdDTO>(StatusCodes.Status201Created)]
     public async Task<ActionResult<ReportIdDTO>> Create([FromBody] CreateReportDTO report, CancellationToken cancelToken)
     {
-        var (id, isNew) = await reports.CreateAsync(User.GetAccountId(), report, cancelToken);
-        return StatusCode(isNew ? StatusCodes.Status201Created : StatusCodes.Status200OK, new ReportIdDTO { Id = id });
+        var saved = await reports.CreateAsync(User.GetAccountId(), report, cancelToken);
+        return StatusCode(saved.IsNew ? StatusCodes.Status201Created : StatusCodes.Status200OK, new ReportIdDTO { Id = saved.Id });
     }
 }

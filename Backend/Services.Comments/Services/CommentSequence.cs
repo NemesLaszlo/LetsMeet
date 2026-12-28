@@ -10,7 +10,7 @@ internal static class CommentSequence
 {
     /// <summary>Takes the next number of <see cref="Activity.CommentSequence"/>.</summary>
     /// <remarks>
-    /// Belongs into a transaction, behind <see cref="ActivityLock.LockAsync"/>. The row is held until the commit, so a number that others can
+    /// Belongs into a transaction, behind <see cref="ActivityLock.LockActivityAsync"/>. The row is held until the commit, so a number that others can
     /// read comes with its comment and with all smaller numbers.
     /// </remarks>
     public static async Task<long> NextSequenceAsync(this IActivitiesDbContext db, Guid activityId, CancellationToken cancelToken)

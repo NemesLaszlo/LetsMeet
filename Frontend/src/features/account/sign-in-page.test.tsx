@@ -10,7 +10,7 @@ const everyMethod = { directory: true, windows: true, providers: ['microsoft', '
 
 describe('the ways to sign in', () => {
   it('only shows what the server says is on', async () => {
-    openApp('/sign-in', { methods: { registrationOpen: false, passwordResetByMail: false } });
+    openApp('/login', { methods: { registrationOpen: false, passwordResetByMail: false } });
     await screen.findByRole('button', { name: 'Sign in' });
     const main = screen.getByRole('main');
     expect(main.querySelectorAll('a')).toHaveLength(0);
@@ -18,7 +18,7 @@ describe('the ways to sign in', () => {
   });
 
   it('shows all six', async () => {
-    openApp('/sign-in', { methods: everyMethod });
+    openApp('/login', { methods: everyMethod });
     expect(await screen.findByRole('radio', { name: 'LetsMeet account' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'Company account' })).toBeInTheDocument();
     for (const [name, method] of [
@@ -35,7 +35,7 @@ describe('the ways to sign in', () => {
   });
 
   it('has a form for a company account alone', async () => {
-    openApp('/sign-in', {
+    openApp('/login', {
       methods: { local: false, directory: true, registrationOpen: false },
     });
     expect(await screen.findByLabelText('Company user name')).toBeInTheDocument();
@@ -43,7 +43,7 @@ describe('the ways to sign in', () => {
   });
 
   it('sends a company account to the directory, and never a password that was typed for the other one', async () => {
-    const { user, address } = openApp('/sign-in', { methods: everyMethod });
+    const { user, address } = openApp('/login', { methods: everyMethod });
     await user.type(await screen.findByLabelText('User name'), 'bob');
     await user.type(password(), 'my own password');
     await user.click(screen.getByRole('radio', { name: 'Company account' }));
@@ -70,13 +70,13 @@ describe('signing in', () => {
     'never leads to %s',
     async (returnUrl) => {
       const search = new URLSearchParams({ returnUrl });
-      const { address } = openApp(`/sign-in?${search}`, { user: 'bob' });
+      const { address } = openApp(`/login?${search}`, { user: 'bob' });
       await waitFor(() => expect(address()).toBe('/activities'));
     },
   );
 
   it('keeps what was typed when the password is wrong, and says so at the field and to a screen reader', async () => {
-    const { user, address } = openApp('/sign-in');
+    const { user, address } = openApp('/login');
     await user.type(await screen.findByLabelText('User name'), 'bob');
     await user.type(password(), 'wrong');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
@@ -85,13 +85,13 @@ describe('signing in', () => {
     expect(password()).toHaveAccessibleDescription(text);
     expect(password()).toBeInvalid();
     expect(password()).toHaveFocus();
-    expect(address()).toBe('/sign-in');
+    expect(address()).toBe('/login');
     expect(screen.getByLabelText('User name')).toHaveValue('bob');
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();
   });
 
   it('shows the request number when the server fails', async () => {
-    const { user } = openApp('/sign-in', {
+    const { user } = openApp('/login', {
       broken: [{ path: '/api/account/login', how: 500 }],
     });
     await user.type(await screen.findByLabelText('User name'), 'bob');
@@ -102,7 +102,7 @@ describe('signing in', () => {
   });
 
   it('says when the browser keeps no cookie', async () => {
-    const { user } = openApp('/sign-in');
+    const { user } = openApp('/login');
     mockServer.use(http.get('*/api/account/me', () => refuse(401, 'LoginRequired', 'No.')));
     await user.type(await screen.findByLabelText('User name'), 'bob');
     await user.type(password(), 'a password{Enter}');
@@ -134,7 +134,7 @@ describe('a new installation', () => {
   it('shows the form also to somebody who wants to register', async () => {
     const { address } = openApp('/register', { methods });
     expect(await screen.findByRole('heading', { name: 'Set up LetsMeet' })).toBeInTheDocument();
-    expect(address()).toBe('/sign-in');
+    expect(address()).toBe('/login');
   });
 
   it('needs no email address', async () => {
@@ -186,7 +186,7 @@ describe('a new installation', () => {
 });
 
 it('says what failed and loads again', async () => {
-  const { user } = openApp('/sign-in', { broken: [{ path: '/api/account/methods', how: 500 }] });
+  const { user } = openApp('/login', { broken: [{ path: '/api/account/methods', how: 500 }] });
   expect(await screen.findByText('This could not be loaded')).toBeInTheDocument();
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Sign in');
   expect(screen.getByText(/Request number/)).toBeInTheDocument();
@@ -198,4 +198,10 @@ it('says what failed and loads again', async () => {
   await user.click(screen.getByRole('button', { name: 'Try again' }));
   expect(await screen.findByLabelText('User name')).toBeInTheDocument();
   expect(document.body).not.toHaveFocus();
+});
+
+it('is found at its first address too, with the place to return to', async () => {
+  const { address } = openApp('/sign-in?returnUrl=%2Fmembers%2F1');
+  expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  expect(address()).toBe('/login?returnUrl=%2Fmembers%2F1');
 });

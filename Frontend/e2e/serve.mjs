@@ -1,5 +1,5 @@
 // Serves the built application like the backend does: files as they are, index.html for every other address, and the
-// Content-Security-Policy of the plan, so that something it blocks is noticed here. The tests answer /api themselves.
+// same Content-Security-Policy, so that something it blocks is noticed here. The tests answer /api themselves.
 import { existsSync, statSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';

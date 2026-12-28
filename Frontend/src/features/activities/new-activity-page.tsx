@@ -1,17 +1,17 @@
 import { Paper } from '@mantine/core';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router';
 import { activitiesCreate } from '../../api/generated';
 import { reload } from '../../api/reload';
 import { Page } from '../../shared/page';
 import { paths } from '../../shared/paths';
 import { toasts } from '../../shared/toasts';
+import { useNavigateFromHere } from '../../shared/use-navigate-from-here';
 import { ActivityForm } from './activity-form';
 import classes from './form.module.css';
 
 export function Component() {
   const client = useQueryClient();
-  const navigate = useNavigate();
+  const navigate = useNavigateFromHere();
   return (
     <Page title="New activity">
       <Paper p={{ base: 'md', sm: 'lg' }} className={classes.form}>

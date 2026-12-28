@@ -13,7 +13,7 @@ using StackExchange.Redis;
 
 namespace LetsMeet.Services.Comments;
 
-public static class Startup
+public static class StartupExtensions
 {
     /// <summary>Registers the comments and the hub that sends new ones to the browsers. Needs the activities.</summary>
     /// <typeparam name="TDb">The context of the application.</typeparam>
@@ -21,14 +21,22 @@ public static class Startup
     /// <param name="configuration">With the section <c>CacheSettings</c>: servers that share a Redis also send through it.</param>
     public static IServiceCollection AddComments<TDb>(this IServiceCollection services, IConfiguration configuration) where TDb : ICommentsDbContext
     {
-        services.AddScoped<ICommentsDbContext>(s => s.GetRequiredService<TDb>())
-            .AddScoped<ICommentService, CommentService>()
-            .AddScoped<ICommentRemoval, CommentRemoval>()
-            .AddSingleton<ICommentSender, CommentSender>()
-            .AddScoped<IOwnDataPart, OwnDataPart>();
+        // The tables
+        services.AddScoped<ICommentsDbContext>(s => s.GetRequiredService<TDb>());
+
+        // The comments, and what tells the open pages about them
+        services.AddScoped<ICommentService, CommentService>();
+        services.AddScoped<ICommentRemoval, CommentRemoval>();
+        services.AddSingleton<ICommentSender, CommentSender>();
+
+        // The part of the comments in the download of one's own data
+        services.AddScoped<IOwnDataPart, OwnDataPart>();
+
+        // The hub
         var signalR = services.AddSignalR()
             .AddHubOptions<CommentsHub>(options => options.MaximumReceiveMessageSize = CommentLimits.MaxHubMessageSize)
             .AddJsonProtocol(json => json.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter(null, allowIntegerValues: false)));
+
         // A comment that arrives at one server has to reach the browsers of all others.
         if (string.Equals(configuration["CacheSettings:Type"], "Redis", StringComparison.OrdinalIgnoreCase))
         {
@@ -41,6 +49,7 @@ public static class Startup
                 options.Configuration.AbortOnConnectFail = false;
             });
         }
+
         return services;
     }
 

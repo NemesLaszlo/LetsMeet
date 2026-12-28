@@ -1,6 +1,7 @@
 using LetsMeet.Common;
 using LetsMeet.Common.Services.Accounts;
 using LetsMeet.Common.Services.Members;
+using LetsMeet.Common.Services.Saving;
 using LetsMeet.Common.Settings;
 using LetsMeet.Services.Activities;
 using LetsMeet.Services.Activities.Services;
@@ -19,17 +20,21 @@ internal sealed class CommentService(ICommentsDbContext db, IActivitiesDbContext
     public async Task<CommentListDTO> ListAsync(Guid activityId, QueryCommentDTO query, CancellationToken cancelToken)
     {
         var last = await lastSequenceAsync(activityId, cancelToken);
+
         var comments = db.Comments.Where(c => c.ActivityId == activityId && c.RemovedSequence == null && c.Sequence <= last);
-        if (query.Before is { } before)
-            comments = comments.Where(c => c.Sequence < before);
+        if (query.Before != null)
+            comments = comments.Where(c => c.Sequence < query.Before);
+
         // One more than asked for tells whether there are older ones.
         var items = await dtosOf(comments).OrderByDescending(c => c.Sequence).Take(query.Count + 1).ToListAsync(cancelToken);
-        return new CommentListDTO { Items = items[..Math.Min(items.Count, query.Count)], LastSequence = last, HasMore = items.Count > query.Count };
+        var hasMore = items.Count > query.Count;
+        return new CommentListDTO { Items = hasMore ? items[..query.Count] : items, LastSequence = last, HasMore = hasMore };
     }
 
     public async Task<CommentChangesDTO> ListChangesAsync(Guid activityId, long after, CancellationToken cancelToken)
     {
         var last = await lastSequenceAsync(activityId, cancelToken);
+
         // By numbers and not by rows, so that an answer without any comment also brings the page forward.
         var until = last - after > CommentLimits.ChangesCount ? after + CommentLimits.ChangesCount : last;
         var comments = db.Comments.Where(c => c.ActivityId == activityId);
@@ -45,78 +50,96 @@ internal sealed class CommentService(ICommentsDbContext db, IActivitiesDbContext
         };
     }
 
-    public async Task<(CommentDTO Comment, bool IsNew)> CreateAsync(Guid activityId, Guid authorId, CreateCommentDTO input, CancellationToken cancelToken)
+    public async Task<SavedComment> CreateAsync(Guid activityId, Guid authorId, CreateCommentDTO input, CancellationToken cancelToken)
     {
-        (CommentDTO Comment, bool IsNew) result = (null!, false);
+        var saved = await saveAsync(activityId, authorId, input, cancelToken);
+        if (saved.IsNew)
+            await sender.SendAddedAsync(saved.Comment);
+
+        return saved;
+    }
+
+    public async Task DeleteAsync(Guid activityId, Guid commentId, Guid memberId, bool isModerator, CancellationToken cancelToken)
+    {
+        // The host and the author never change, so this needs no lock.
+        var hostId = await visibility.VisibleActivities.Where(a => a.Id == activityId).Select(a => (Guid?)a.HostId).SingleOrDefaultAsync(cancelToken);
+        if (hostId == null)
+            throw Errors.ActivityNotFound();
+
+        var comment = await dtosOf(db.Comments.Where(c => c.Id == commentId && c.ActivityId == activityId)).SingleOrDefaultAsync(cancelToken);
+        if (comment == null)
+            throw Errors.CommentNotFound();
+        if (comment.Author.Id != memberId && hostId != memberId && !isModerator)
+            throw Errors.Forbidden();
+
+        var removed = await removal.RemoveAsync(commentId, cancelToken);
+        if (removed != null)
+            await sender.SendRemovedAsync(removed);
+    }
+
+    private async Task<SavedComment> saveAsync(Guid activityId, Guid authorId, CreateCommentDTO input, CancellationToken cancelToken)
+    {
         try
         {
-            await accounts.SaveForAsync(authorId, async () => result = await storeAsync(activityId, authorId, input, cancelToken), cancelToken);
+            return await accounts.SaveForAsync(authorId, () => storeAsync(activityId, authorId, input, cancelToken), cancelToken);
         }
         catch (DbUpdateException)
         {
             // The same id at the same moment. For the same activity it would have waited for the row and found the other one.
             if (!await db.Comments.AnyAsync(c => c.Id == input.Id, cancelToken))
                 throw;
+
             throw Errors.CommentIdTaken();
         }
-        if (result.IsNew)
-            await sender.SendAddedAsync(result.Comment);
-        return result;
     }
 
-    public async Task DeleteAsync(Guid activityId, Guid commentId, Guid memberId, bool isModerator, CancellationToken cancelToken)
-    {
-        // The host and the author never change, so this needs no lock.
-        var hostId = await visibility.VisibleActivities.Where(a => a.Id == activityId).Select(a => (Guid?)a.HostId).SingleOrDefaultAsync(cancelToken)
-            ?? throw Errors.ActivityNotFound();
-        var comment = await dtosOf(db.Comments.Where(c => c.Id == commentId && c.ActivityId == activityId)).SingleOrDefaultAsync(cancelToken)
-            ?? throw Errors.CommentNotFound();
-        if (comment.Author.Id != memberId && hostId != memberId && !isModerator)
-            throw Errors.Forbidden();
-        if (await removal.RemoveAsync(commentId, cancelToken) is { } removed)
-            await sender.SendRemovedAsync(removed);
-    }
-
-    private async Task<(CommentDTO Comment, bool IsNew)> storeAsync(Guid activityId, Guid authorId, CreateCommentDTO input, CancellationToken cancelToken)
+    private async Task<SavedComment> storeAsync(Guid activityId, Guid authorId, CreateCommentDTO input, CancellationToken cancelToken)
     {
         await using var transaction = await activitiesDb.BeginAsync(cancelToken);
-        await activitiesDb.LockAsync(activityId, cancelToken);
+        await activitiesDb.LockActivityAsync(activityId, cancelToken);
         if (!await visibility.VisibleActivities.AnyAsync(a => a.Id == activityId, cancelToken))
             throw Errors.ActivityNotFound();
+
         // Before the limit: a comment whose answer got lost is sent again, and that is not another one.
         var stored = await db.Comments.Where(c => c.Id == input.Id).Select(c => new { c.ActivityId, c.AuthorId }).SingleOrDefaultAsync(cancelToken);
         if (stored == null)
-        {
-            var now = time.GetUtcNow().UtcDateTime;
-            await checkLimitAsync(authorId, now, cancelToken);
-            db.Comments.Add(new Comment
-            {
-                Id = input.Id,
-                ActivityId = activityId,
-                AuthorId = authorId,
-                Body = input.Body.Trim(),
-                Sequence = await activitiesDb.NextSequenceAsync(activityId, cancelToken),
-                CreatedAt = now
-            });
-            await db.SaveChangesAsync(cancelToken);
-        }
+            await addAsync(activityId, authorId, input, cancelToken);
         else if (stored.ActivityId != activityId || stored.AuthorId != authorId)
-        {
             throw Errors.CommentIdTaken();
-        }
+
         // Without an author whom others see, the account is disabled and its session over. Nothing of it stays then.
-        var comment = await dtosOf(db.Comments.Where(c => c.Id == input.Id)).SingleOrDefaultAsync(cancelToken) ?? throw Errors.LoginRequired();
+        var comment = await dtosOf(db.Comments.Where(c => c.Id == input.Id)).SingleOrDefaultAsync(cancelToken);
+        if (comment == null)
+            throw Errors.LoginRequired();
+
         await transaction.CommitAsync(cancelToken);
-        return (comment, stored == null);
+        return new SavedComment(comment, IsNew: stored == null);
+    }
+
+    private async Task addAsync(Guid activityId, Guid authorId, CreateCommentDTO input, CancellationToken cancelToken)
+    {
+        var now = time.GetUtcNow().UtcDateTime;
+        await checkLimitAsync(authorId, now, cancelToken);
+
+        db.Comments.Add(new Comment
+        {
+            Id = input.Id,
+            ActivityId = activityId,
+            AuthorId = authorId,
+            Body = input.Body.Trim(),
+            Sequence = await activitiesDb.NextSequenceAsync(activityId, cancelToken),
+            CreatedAt = now
+        });
+        await db.SaveChangesAsync(cancelToken);
     }
 
     private async Task checkLimitAsync(Guid authorId, DateTime now, CancellationToken cancelToken)
     {
-        // The one that has to be a minute old before the next is allowed. Requests for several activities at once can pass the limit by a few.
-        var blocking = await db.Comments.Where(c => c.AuthorId == authorId && c.CreatedAt > now - minute).OrderByDescending(c => c.CreatedAt)
-            .Skip(settings.CurrentValue.MaxPerMinute - 1).Select(c => (DateTime?)c.CreatedAt).FirstOrDefaultAsync(cancelToken);
-        if (blocking is { } oldest)
-            throw Errors.TooManyComments(oldest + minute - now);
+        var wait = await db.Comments.Where(c => c.AuthorId == authorId)
+            .Select(c => c.CreatedAt)
+            .FindWaitAsync(settings.CurrentValue.MaxPerMinute, minute, now, cancelToken);
+        if (wait != null)
+            throw Errors.TooManyComments(wait.Value);
     }
 
     // Every read begins with this one and answers only up to it. What is committed after it has a higher number and comes with the next question.

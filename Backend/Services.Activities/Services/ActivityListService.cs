@@ -17,6 +17,7 @@ internal sealed class ActivityListService(IActivitiesDbContext db, IMemberVisibi
     {
         var row = await rowsOf(db.Activities.Where(a => a.Id == id), readerId, ActivityLimits.DescriptionLength).SingleOrDefaultAsync(cancelToken)
             ?? throw Errors.ActivityNotFound();
+
         var attendees = await firstAttendeesAsync([row], cancelToken);
         return new ActivityDTO
         {
@@ -42,6 +43,7 @@ internal sealed class ActivityListService(IActivitiesDbContext db, IMemberVisibi
     public Task<ActivityListDTO> ListAsync(Guid readerId, QueryActivityDTO query, CancellationToken cancelToken)
     {
         var from = query.From?.UtcDateTime ?? now;
+
         var activities = db.Activities.Where(a => a.StartsAt >= from);
         return partOfAsync(query.Filter switch
         {
@@ -55,6 +57,7 @@ internal sealed class ActivityListService(IActivitiesDbContext db, IMemberVisibi
     {
         if (!await members.VisibleMembers.AnyAsync(m => m.Id == memberId, cancelToken))
             throw Errors.MemberNotFound();
+
         var currentTime = now;
         return await partOfAsync(query.Kind switch
         {
@@ -78,14 +81,17 @@ internal sealed class ActivityListService(IActivitiesDbContext db, IMemberVisibi
                 ? activities.Where(a => a.StartsAt <= startsAt && (a.StartsAt < startsAt || a.Id < id))
                 : activities.Where(a => a.StartsAt >= startsAt && (a.StartsAt > startsAt || a.Id > id));
         }
+
         var rows = rowsOf(activities, readerId, ActivityLimits.ExcerptLength + 1);
         rows = latestFirst
             ? rows.OrderByDescending(r => r.StartsAt).ThenByDescending(r => r.Id)
             : rows.OrderBy(r => r.StartsAt).ThenBy(r => r.Id);
+
         // One more than asked for tells whether there is another part.
         var read = await rows.Take(count + 1).ToListAsync(cancelToken);
         var part = read.Take(count).ToList();
         var attendees = await firstAttendeesAsync(part, cancelToken);
+
         return new ActivityListDTO
         {
             Items =
@@ -145,6 +151,7 @@ internal sealed class ActivityListService(IActivitiesDbContext db, IMemberVisibi
             .SelectMany(a => goers.Where(g => g.ActivityId == a.Id).OrderBy(g => g.JoinedAt).ThenBy(g => g.Member.Id)
                 .Take(ActivityLimits.AttendeesInList))
             .ToListAsync(cancelToken);
+
         var ofActivity = first.OrderBy(g => g.JoinedAt).ToLookup(g => g.ActivityId, g => g.Member);
         return rows.ToDictionary(r => r.Id, IReadOnlyList<MemberCardDTO> (r) =>
             [.. ofActivity[r.Id].Where(member => member.Id != r.Host.Id).Prepend(r.Host).Take(ActivityLimits.AttendeesInList)]);
@@ -158,6 +165,7 @@ internal sealed class ActivityListService(IActivitiesDbContext db, IMemberVisibi
     {
         if (text.Length <= ActivityLimits.ExcerptLength)
             return text;
+
         // An emoji is two characters. Half of one would arrive as a question mark.
         var end = ActivityLimits.ExcerptLength;
         return text[..(char.IsHighSurrogate(text[end - 1]) ? end - 1 : end)];

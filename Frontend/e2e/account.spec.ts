@@ -21,23 +21,23 @@ const everyLink = {
 };
 
 checkPages([
-  { name: 'sign-in', path: '/sign-in', heading: 'Sign in' },
-  { name: 'sign-in-every-method', path: '/sign-in', heading: 'Sign in', scenario: everyMethod },
+  { name: 'sign-in', path: '/login', heading: 'Sign in' },
+  { name: 'sign-in-every-method', path: '/login', heading: 'Sign in', scenario: everyMethod },
   {
     name: 'sign-in-demo',
-    path: '/sign-in',
+    path: '/login',
     heading: 'Sign in',
     scenario: { app: { demo: true }, methods: { passwordResetByMail: false } },
   },
   {
     name: 'sign-in-footer',
-    path: '/sign-in',
+    path: '/login',
     heading: 'Sign in',
     scenario: { app: { links: everyLink } },
   },
   {
     name: 'sign-in-providers-only',
-    path: '/sign-in',
+    path: '/login',
     heading: 'Sign in',
     scenario: {
       methods: {
@@ -56,13 +56,13 @@ checkPages([
   },
   {
     name: 'sign-in-failed',
-    path: '/sign-in',
+    path: '/login',
     heading: 'Sign in',
     scenario: { broken: [{ path: '/api/account/methods', how: 500 }] },
   },
   {
     name: 'sign-in-offline',
-    path: '/sign-in',
+    path: '/login',
     heading: 'Sign in',
     scenario: { broken: [{ path: '/api/account/methods', how: 'offline' }] },
   },
@@ -82,7 +82,7 @@ inBothThemes(() => {
   });
 
   test('a refused password', async ({ page }) => {
-    await open(page, '/sign-in');
+    await open(page, '/login');
     await page.getByLabel('User name').fill('bob');
     await page.getByLabel('Password', { exact: true }).fill('wrong');
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -105,10 +105,10 @@ test('signs in and comes back to the page that was asked for', async ({ page }) 
 });
 
 test('a provider gets the page to come back to, and never another site', async ({ page }) => {
-  await open(page, '/sign-in?returnUrl=/members/1', everyMethod);
+  await open(page, '/login?returnUrl=/members/1', everyMethod);
   const link = page.getByRole('link', { name: 'Continue with Okta' });
   await expect(link).toHaveAttribute('href', '/api/account/login/okta?returnUrl=%2Fmembers%2F1');
-  await page.goto('/sign-in?returnUrl=/.//evil.example');
+  await page.goto('/login?returnUrl=/.//evil.example');
   await expect(link).toHaveAttribute('href', '/api/account/login/okta?returnUrl=%2Factivities');
 });
 

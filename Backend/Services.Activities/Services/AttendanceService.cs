@@ -3,6 +3,7 @@ using LetsMeet.Common;
 using LetsMeet.Common.Models.DTOs;
 using LetsMeet.Common.Services.Accounts;
 using LetsMeet.Common.Services.Members;
+using LetsMeet.Common.Services.Saving;
 using LetsMeet.Services.Activities.Models;
 using LetsMeet.Services.Activities.Models.DTOs;
 using LetsMeet.Services.Members;
@@ -17,6 +18,7 @@ internal sealed class AttendanceService(IActivitiesDbContext db, IMembersDbConte
     {
         var hostId = await visibility.VisibleActivities.Where(a => a.Id == activityId).Select(a => (Guid?)a.HostId).SingleOrDefaultAsync(cancelToken)
             ?? throw Errors.ActivityNotFound();
+
         return await db.Attendances.Where(a => a.ActivityId == activityId)
             .Join(members.VisibleMembers, attendance => attendance.MemberId, member => member.Id, (attendance, member) => new { attendance, member })
             .OrderByDescending(a => a.attendance.MemberId == hostId).ThenBy(a => a.attendance.CreatedAt).ThenBy(a => a.attendance.MemberId)
@@ -32,43 +34,52 @@ internal sealed class AttendanceService(IActivitiesDbContext db, IMembersDbConte
             .PerformQuery(query, cancelToken);
     }
 
-    public Task JoinAsync(Guid activityId, Guid memberId, CancellationToken cancelToken) => accounts.SaveForAsync(memberId, async () =>
-    {
-        await using var transaction = await db.BeginAsync(cancelToken);
-        var (activity, goes) = await lockAsync(activityId, memberId, cancelToken);
-        if (goes)
-            return;
-        if (activity.StartsAt <= now)
-            throw Errors.ActivityStarted();
-        if (activity.CanceledAt != null)
-            throw Errors.ActivityCanceled();
-        db.Attendances.Add(new Attendance { ActivityId = activityId, MemberId = memberId, CreatedAt = now });
-        await db.SaveChangesAsync(cancelToken);
-        await transaction.CommitAsync(cancelToken);
-    }, cancelToken);
+    public Task JoinAsync(Guid activityId, Guid memberId, CancellationToken cancelToken) =>
+        accounts.SaveForAsync(memberId, () => addAsync(activityId, memberId, cancelToken), cancelToken);
 
     public async Task LeaveAsync(Guid activityId, Guid memberId, CancellationToken cancelToken)
     {
         await using var transaction = await db.BeginAsync(cancelToken);
         var (activity, goes) = await lockAsync(activityId, memberId, cancelToken);
+
         if (activity.HostId == memberId)
             throw Errors.HostCannotLeave();
         if (!goes)
             return;
         if (activity.StartsAt <= now)
             throw Errors.ActivityStarted();
+
         await db.Attendances.Where(a => a.ActivityId == activityId && a.MemberId == memberId).ExecuteDeleteAsync(cancelToken);
         await transaction.CommitAsync(cancelToken);
     }
 
     private DateTime now => time.GetUtcNow().UtcDateTime;
 
+    private async Task addAsync(Guid activityId, Guid memberId, CancellationToken cancelToken)
+    {
+        await using var transaction = await db.BeginAsync(cancelToken);
+        var (activity, goes) = await lockAsync(activityId, memberId, cancelToken);
+
+        if (goes)
+            return;
+        if (activity.StartsAt <= now)
+            throw Errors.ActivityStarted();
+        if (activity.CanceledAt != null)
+            throw Errors.ActivityCanceled();
+
+        db.Attendances.Add(new Attendance { ActivityId = activityId, MemberId = memberId, CreatedAt = now });
+        await db.SaveChangesAsync(cancelToken);
+        await transaction.CommitAsync(cancelToken);
+    }
+
     // With the lock, nobody joins while the host cancels or deletes, and a mail to all who go forgets nobody.
     private async Task<(Activity Activity, bool Goes)> lockAsync(Guid activityId, Guid memberId, CancellationToken cancelToken)
     {
-        await db.LockAsync(activityId, cancelToken);
+        await db.LockActivityAsync(activityId, cancelToken);
+
         var activity = await visibility.VisibleActivities.AsNoTracking().SingleOrDefaultAsync(a => a.Id == activityId, cancelToken)
             ?? throw Errors.ActivityNotFound();
-        return (activity, await db.Attendances.AnyAsync(a => a.ActivityId == activityId && a.MemberId == memberId, cancelToken));
+        var goes = await db.Attendances.AnyAsync(a => a.ActivityId == activityId && a.MemberId == memberId, cancelToken);
+        return (activity, goes);
     }
 }

@@ -100,6 +100,20 @@ describe('while it is being sent', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
+  it('the button keeps its name, and a screen reader hears that it is sending', async () => {
+    const { user, dialog } = await openDialog();
+    const release = hold(stored);
+    await user.click(dialog.getByRole('radio', { name: 'Spam or advertising' }));
+    await user.click(dialog.getByRole('button', { name: 'Send report' }));
+    await waitFor(() => expect(dialog.getByRole('status')).toHaveTextContent('Sending…'));
+    expect(dialog.getByRole('button', { name: 'Send report' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    release();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
   it.each([
     ['thanks', stored, 'Thank you. A moderator will look at it.'],
     ['a refusal', refused, 'Try again tomorrow.'],

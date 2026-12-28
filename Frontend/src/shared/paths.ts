@@ -3,7 +3,7 @@
  * because a name from a company directory can have any sign in it.
  */
 export const paths = {
-  signIn: '/sign-in',
+  signIn: '/login',
   register: '/register',
   confirmEmail: '/confirm-email',
   forgotPassword: '/forgot-password',

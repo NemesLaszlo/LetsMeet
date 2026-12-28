@@ -14,7 +14,7 @@ internal sealed class AttendeeMails(IActivitiesDbContext db, IEmailDbContext mai
     /// Writes a mail to everybody who goes, except the person who did it. Mails about this activity that still wait are replaced, because
     /// they say what is not true any more. Without a mail server it does nothing.
     /// </summary>
-    /// <remarks>Belongs into the transaction of the change, behind <see cref="ActivityLock.LockAsync"/>: rounds then follow each other.</remarks>
+    /// <remarks>Belongs into the transaction of the change, behind <see cref="ActivityLock.LockActivityAsync"/>: rounds then follow each other.</remarks>
     /// <param name="activity">The activity as it is after the change.</param>
     /// <param name="kind">What happened.</param>
     /// <param name="actorId">Who did it, and gets no mail.</param>
