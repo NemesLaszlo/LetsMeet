@@ -17,11 +17,16 @@ The tests in `LetsMeet.Tests/Live/` need real servers; `compose.yaml` there star
 | Project | What |
 |---|---|
 | `LetsMeet/` | The host. `Program.cs` puts the parts together, `ApiSetup.cs` decides how it answers, `SettingsCheck.cs` collects the checks at the start |
-| `Common/` | Error codes, the data folder, reading of settings. No project of ours below it |
+| `Common/` | What more than one project needs: error codes, permissions, limits and settings, contracts between the features, the data folder. No project of ours below it |
 | `Database/` | `AppDb` with all tables, a class and a folder of migrations for each engine |
-| `Services.App/` | Health checks, version, claims of scheduled jobs |
+| `Services.App/` | Health checks, `/api/app`, claims of scheduled jobs |
 | `Services.FileStorage/` | `IFileStore`: files in a folder or in one of six other stores |
-| `Services.Email/` | `IEmailSender`: mail over SMTP |
+| `Services.Email/` | `IEmailSender`: mail over SMTP. The table of the mails about activities that wait |
+| `Services.Members/` | The pages of the members, who sees whom, followers, photos, the download of one's own data |
+| `Services.Activities/` | Activities, attending them, time zones. Uses the members |
+| `Services.Comments/` | Comments and their hub. Uses the activities |
+| `Services.Moderation/` | Reports and the moderators. Uses the three above, which know nothing about reports |
+| `Services.DemoData/` | Invented members and activities |
 | `submodules/` | CommonLibraries and Cloud.File.Storage.Manager. Never edit them here. The empty files next to them keep our build settings out |
 
 ## Folders of a project
@@ -33,10 +38,11 @@ The tests in `LetsMeet.Tests/Live/` need real servers; `compose.yaml` there star
 | `Models/` | what is stored, one entity in a file. A project with several areas has a folder for each: `Models/<Area>/` |
 | `Models/DTOs/`, `Models/<Area>/DTOs/` | what goes over the wire, one class in a file with the name of the class |
 | `Services/`, `Services/<Area>/` | the work: `I<Name>Service` next to `<Name>Service`, and what only they use |
-| `Settings/` | the settings classes |
-| `Jobs/`, `Filters/`, `Authorization/` | scheduled jobs, filters, permissions |
+| `Settings/` | the settings classes, and in `Common/` the fixed limits (`<Name>Limits`) |
+| `Jobs/`, `Filters/`, `Hubs/`, `Authorization/` | scheduled jobs, filters, hubs, permissions |
 
-The namespace is that of the folder. The solution shows the projects in the same order: Common, Services, Tests, submodules.
+The namespace is that of the folder. A project with several areas registers each one in `Services/<Area>/<Area>Registration.cs`, and its `Startup.cs`
+calls them. The solution shows the projects in the same order: Common, Services, Tests, submodules.
 
 ## A new feature
 
@@ -60,8 +66,18 @@ The namespace is that of the folder. The solution shows the projects in the same
   `builder.Property(e => e.Id).ValueGeneratedNever()`: otherwise EF Core takes a new row that is found through a relation for an old one.
 - **Times** are UTC. `AppDb` cuts them to microseconds and gives them back as UTC, so browsers get a `Z`.
 - **DTOs** are named `<Entity>DTO`, `Create<Entity>DTO`, `Query<Entity>DTO`. Entities never leave a controller. Copy with `Convert` of CommonLibraries or by hand.
-- **Errors:** `throw Errors.NotFound("There is no such activity.")`. Every error has the same body, also a 404 for an unknown address below `/api`.
-  A new code goes to the end of `ErrorCode`.
+- **Enums** are stored by their names, and JSON takes nothing but names. Give the column a length; a test checks that every name fits. Renaming a value
+  loses it in the rows that have it.
+- **Who sees whom:** join `IMemberVisibility.VisibleMembers` in every query that shows a member or something of one. It leaves disabled accounts out.
+  What belongs to somebody who is missing there answers 404.
+- **Accounts:** `User.GetAccountId()` is the signed-in person, in controllers and in the hub (`Context.User`). `IAccountQuery` has names and confirmed
+  addresses. The features know nothing else about accounts. There is no login yet, so `Database/Services/AccountQuery.cs` has no accounts and nobody is visible.
+- **Errors:** `throw Errors.ActivityNotFound()`. Every error has the same body, also a 404 for an unknown address below `/api`. A new code goes to its group
+  in `ErrorCode` and gets a method in `Errors`, with a fixed text: what a person typed goes into the details. A limit throws `LimitReachedException`,
+  which adds the header `Retry-After`.
+- **Limits:** what an administrator may change is in `<Name>Settings` with a `[Range]`, and is read through `IOptionsMonitor` each time. Everything else is a
+  constant in `<Name>Limits`. Lengths of columns and of input use the same constant.
+- **Own data:** a feature that stores something of a member adds it to the download in its `OwnDataPart`.
 - **Unique rows:** insert, and look for the other row when `SaveChangesAsync` throws `DbUpdateException`. Each engine reports it differently.
   A refused insert is not logged as an error (`AppDbFactory`).
 - **Changes that two servers can make at once:** `ExecuteUpdateAsync` with the old state in the condition, then check the number of rows.
@@ -79,6 +95,37 @@ The namespace is that of the folder. The solution shows the projects in the same
 - **Start:** everything that can fail before the first request is inside the `try` of `Program.cs`, with its `step`. It ends in one line, and the
   stack trace is in the log at the level `Debug`.
 - **Time** comes from `TimeProvider`, so tests can move it.
+
+## The API
+
+Controllers are thin: they name the permission and the answers, call a service, and nothing else. An endpoint that has no code yet throws
+`Errors.NotBuiltYet()`, which is a 501, but its input and its answers are described all the same.
+
+- `[Authorize(nameof(Permission.<Name>))]` stands on the controller, or on each action when they differ.
+- `<summary>` says what the endpoint does. `<remarks>Errors: ActivityNotFound, NotHost.</remarks>` names the codes that it can answer with. Those that every
+  endpoint can have (`InvalidInput`, `LoginRequired`, `Forbidden` for a missing permission, `Unexpected`) are left out.
+- Return the DTO itself for a 200. For everything else name the status and the type: `[ProducesResponseType<ActivityDTO>(StatusCodes.Status201Created)]`.
+- Lists are `PaginationDTO<T>` with `QueryPageDTO`. A list that changes while somebody scrolls, such as the activities, has a cursor instead.
+
+`LetsMeet/openapi.json` is the description of the API. The frontend makes its client from it, so it is committed. After a change of an endpoint or a DTO write it again:
+
+```bash
+LETSMEET_WRITE_OPENAPI=1 dotnet test LetsMeet.slnx --filter Name~The_file_describes_the_API
+```
+
+Without the variable the same test fails when the file is old. `LetsMeet.Tests/Api/EndpointTable.cs` has a line for each endpoint with its permission, its answers
+and its errors. Tests compare it with the description and call every endpoint with and without the permission.
+
+The hub `/hubs/comments` is not in the description, only its two messages `CommentDTO` and `CommentRemovedDTO` are. `ICommentsClient` and `CommentsHub` are its contract.
+
+## Permissions
+
+`Common/Authorization/Permission.cs` has everything that an account can be given, with a comment for each value, and `PermissionTree` says which ones include others.
+Everybody who is signed in has `Public`. `SuperAdmin` includes all others without being told. An endpoint names the one permission it needs.
+
+A new permission needs three things: its value in the enum with a comment, its line in `PermissionTree`, and its name and sentence for the page Users of the frontend.
+The policy for `[Authorize]` follows from the enum. "The host or a moderator" cannot be said in an attribute: such an endpoint needs `Public`, and its service checks
+the rest.
 
 ## Settings
 
@@ -102,7 +149,8 @@ for engine in Sqlite Postgres SqlServer MySql; do
 done
 ```
 
-A test fails when an engine has no migration for the latest tables.
+A test fails when an engine has no migration for the latest tables. `LetsMeet.Tests/Tables/` has the keys, indexes and foreign keys as lists: change them together with
+the table. `TableRulesTests` runs on SQLite, and with `LETSMEET_LIVE_TESTS=1` on the engines whose servers run.
 
 The application migrates its database at the start. The same and more by command, with the settings of the application or with `--db-type` and
 `--db-connection-string`; `--help` behind each command explains it:
@@ -122,7 +170,7 @@ Every controller needs a login (`MapControllers().RequireAuthorization()`). Thes
 
 | Address | Why |
 |---|---|
-| `/api/app` | The version, which the frontend shows before the login |
+| `/api/app` | Name, links, version and the limits of the server, which the frontend needs before the login |
 | `/health/live` | For the platform: the process answers |
 | `/health/ready` | For the platform: 200 while the database answers. A cache or file store that is away is `Degraded` in the body, and still 200. 503 during a shutdown. It names no reason; that is in the log |
 | `/api/{**rest}` | The error for an unknown address |

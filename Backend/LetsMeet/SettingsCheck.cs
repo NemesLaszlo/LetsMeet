@@ -15,14 +15,18 @@ internal static class SettingsCheck
         Redis
     }
 
+    /// <param name="configuration">The settings.</param>
+    /// <param name="environment">The name of the environment, such as <c>Production</c>.</param>
     /// <returns>One sentence for each problem, without secrets.</returns>
-    public static IReadOnlyList<string> FindProblems(IConfiguration configuration) =>
+    public static IReadOnlyList<string> FindProblems(IConfiguration configuration, string environment) =>
     [
         .. checkHttp(configuration),
         .. Database.Startup.CheckDatabaseSettings(configuration),
         .. checkCache(configuration),
         .. Services.FileStorage.Startup.CheckFileStorageSettings(configuration),
-        .. Services.Email.Startup.CheckEmailSettings(configuration)
+        .. Services.Email.Startup.CheckEmailSettings(configuration),
+        .. Common.Startup.CheckFeatureSettings(configuration, environment),
+        .. Services.Activities.Startup.CheckTimeZones()
     ];
 
     private static List<string> checkHttp(IConfiguration configuration)

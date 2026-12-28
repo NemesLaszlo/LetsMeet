@@ -1,5 +1,6 @@
 using LetsMeet.Common;
 using LetsMeet.Services.Email.Services;
+using LetsMeet.Services.Email.Services.Outbox;
 using LetsMeet.Services.Email.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,10 +12,13 @@ public static class Startup
 {
     private const string Section = "EmailSettings";
 
-    /// <summary>Registers <see cref="IEmailSender"/> with the section <c>EmailSettings</c>.</summary>
-    public static IServiceCollection AddEmail(this IServiceCollection services, IConfiguration configuration) =>
+    /// <summary>Registers <see cref="IEmailSender"/> with the section <c>EmailSettings</c>, and the mails that wait.</summary>
+    /// <typeparam name="TDb">The context of the application.</typeparam>
+    public static IServiceCollection AddEmail<TDb>(this IServiceCollection services, IConfiguration configuration) where TDb : IEmailDbContext =>
         services.AddSingleton(configuration.ReadSection<EmailSettings>(Section, []))
-            .AddSingleton<IEmailSender, EmailSender>();
+            .AddSingleton<IEmailSender, EmailSender>()
+            .AddScoped<IEmailDbContext>(s => s.GetRequiredService<TDb>())
+            .AddOutbox();
 
     /// <summary>What is wrong with the settings, one sentence each.</summary>
     public static IEnumerable<string> CheckEmailSettings(IConfiguration configuration)

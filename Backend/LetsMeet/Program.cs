@@ -4,10 +4,15 @@ using CommonLibraries.AspNetCore.Services.AppSettingsPatch;
 using LetsMeet;
 using LetsMeet.Common;
 using LetsMeet.Database;
+using LetsMeet.Services.Activities;
 using LetsMeet.Services.App;
 using LetsMeet.Services.App.Services.Health;
+using LetsMeet.Services.Comments;
+using LetsMeet.Services.DemoData;
 using LetsMeet.Services.Email;
 using LetsMeet.Services.FileStorage;
+using LetsMeet.Services.Members;
+using LetsMeet.Services.Moderation;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 
@@ -39,7 +44,7 @@ try
         builder.Common().ConfigureAppSettingsPatch();
     // Finds wrong settings. Before the services, which would take a default for a value that they cannot read, or fail with a message
     // that does not name the setting.
-    if (SettingsCheck.FindProblems(builder.Configuration) is { Count: > 0 } problems)
+    if (SettingsCheck.FindProblems(builder.Configuration, builder.Environment.EnvironmentName) is { Count: > 0 } problems)
     {
         foreach (var problem in problems)
             Console.Error.WriteLine($"The application cannot start: {problem}");
@@ -63,12 +68,25 @@ try
     builder.Services.Common().Cache.AddCache(builder.Configuration);
     // The id of a request, which connects an error with its lines in the log, and actions for the end of the application.
     builder.Services.Common().AddBaseServices();
-    // Health checks, the version, and the claims that let one server do a scheduled job.
+    // The limits and switches of the features, which more than one of them reads.
+    builder.Services.AddFeatureSettings(builder.Configuration);
+    // Health checks, what the frontend asks first, and the claims that let one server do a scheduled job.
     builder.Services.AddAppServices<AppDb>();
     // The files of the members: a folder or a store in the cloud.
     builder.Services.AddFileStorage(builder.Configuration, data);
-    // Mail over SMTP.
-    builder.Services.AddEmail(builder.Configuration);
+    // Mail over SMTP, and the mails that wait.
+    builder.Services.AddEmail<AppDb>(builder.Configuration);
+    // From here on, each feature uses those above it and never one below.
+    // The pages of the members, who sees whom, followers, photos, and the download of one's own data.
+    builder.Services.AddMembers<AppDb>();
+    // The activities, attending them, and the time zones.
+    builder.Services.AddActivities<AppDb>();
+    // The comments, and SignalR to show new ones at once. With Redis, all servers send through it.
+    builder.Services.AddComments<AppDb>(builder.Configuration);
+    // Reports, and what moderators do with them.
+    builder.Services.AddModeration<AppDb>();
+    // Invented members and activities, for looking around.
+    builder.Services.AddDemoData();
     // A new feature adds its line here, and its tables to AppDb.
     // Controllers, errors, security headers, CORS, the frontend and the description of the API.
     builder.Services.AddApi(builder.Configuration);
@@ -87,6 +105,9 @@ try
     // The tables. Under a lock, so of several servers that start together one does it and the others wait.
     step = "database";
     await app.Services.MigrateDatabaseAsync(app.Logger);
+    // Only when DemoData:Enabled is true.
+    step = "demo data";
+    await app.Services.CreateDemoDataAsync();
     step = "cache";
     await prepareCacheAsync(app);
     // Creates the jobs, so one that cannot be created is not taken for a wrong address below. They do not run yet.
@@ -97,8 +118,10 @@ try
     step = "endpoints";
     // Headers, errors, the frontend and access. The order is explained there.
     app.UseApi();
-    // Every controller needs a login, unless it is on the list in Backend/CLAUDE.md.
+    // Every controller needs a login, unless it is on the list in Backend/CLAUDE.md. Each also names the permission it needs.
     app.MapControllers().RequireAuthorization();
+    // The live comments, with the transports in the settings.
+    app.MapCommentsHub();
     // For the platform: /health/live and /health/ready.
     app.MapHealthEndpoints();
     // Last, because it takes what nothing above knows.

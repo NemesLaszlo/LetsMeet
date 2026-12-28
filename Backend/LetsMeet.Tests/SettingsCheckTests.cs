@@ -1,12 +1,16 @@
 using CommonLibraries;
 using CommonLibraries.AspNetCore.SecurityHeaders;
+using LetsMeet.Common;
+using LetsMeet.Common.Settings;
 using LetsMeet.Database;
+using LetsMeet.Services.Activities.Services;
 using LetsMeet.Services.Email.Settings;
 using LetsMeet.Services.FileStorage.Settings;
 using LetsMeet.Tests.Infrastructure;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Serilog.Events;
 
 namespace LetsMeet.Tests;
@@ -19,7 +23,7 @@ public class SettingsCheckTests
     {
         Assert.That(find(), Is.Empty);
         using var app = new TestApp();
-        Assert.That(SettingsCheck.FindProblems(app.Services.GetRequiredService<IConfiguration>()), Is.Empty);
+        Assert.That(SettingsCheck.FindProblems(app.Services.GetRequiredService<IConfiguration>(), "Production"), Is.Empty);
     }
 
     [TestCase("DatabaseSettings:Type=Oracle", "DatabaseSettings:Type is \"Oracle\", but it has to be one of Sqlite, Postgres, SqlServer, MySql.")]
@@ -58,8 +62,47 @@ public class SettingsCheckTests
     [TestCase("FileStorage:Minio:UseSsl=abc", "FileStorage:Minio:UseSsl has to be true or false.")]
     [TestCase("EmailSettings:Port=abc", "EmailSettings:Port has to be a whole number.")]
     [TestCase("EmailSettings:Port=", "EmailSettings:Port has to be a whole number.")]
+    [TestCase("ActivitySettings:MaxPerDay=0", "ActivitySettings:MaxPerDay has to be a number from 1 to 100.")]
+    [TestCase("ActivitySettings:MaxPerDay=101", "ActivitySettings:MaxPerDay has to be a number from 1 to 100.")]
+    [TestCase("ActivitySettings:MaxPerDay=ten", "ActivitySettings:MaxPerDay has to be a whole number.")]
+    [TestCase("CommentSettings:MaxPerMinute=0", "CommentSettings:MaxPerMinute has to be a number from 1 to 60.")]
+    [TestCase("CommentSettings:MaxPerMinute=61", "CommentSettings:MaxPerMinute has to be a number from 1 to 60.")]
+    [TestCase("PhotoSettings:MaxPhotosPerMember=0", "PhotoSettings:MaxPhotosPerMember has to be a number from 1 to 50.")]
+    [TestCase("PhotoSettings:MaxPhotosPerMember=51", "PhotoSettings:MaxPhotosPerMember has to be a number from 1 to 50.")]
+    [TestCase("PhotoSettings:MaxUploadSize=10", "PhotoSettings:MaxUploadSize has to be a size with its unit, such as 500kb or 10mb.")]
+    [TestCase("PhotoSettings:MaxUploadSize=", "PhotoSettings:MaxUploadSize has to be a size with its unit, such as 500kb or 10mb.")]
+    [TestCase("PhotoSettings:MaxUploadSize=0mb", "PhotoSettings:MaxUploadSize has to be a size with its unit, such as 500kb or 10mb.")]
+    [TestCase("CommentSettings:Transports:WebSockets=false;CommentSettings:Transports:ServerSentEvents=false;CommentSettings:Transports:LongPolling=false",
+        "CommentSettings:Transports switches all three off, but new comments need at least one way to the browsers.")]
+    [TestCase("CommentSettings:Transports:WebSockets=no", "CommentSettings:Transports:WebSockets has to be true or false.")]
+    [TestCase("DemoData:Enabled=true", "DemoData:Enabled is true, but the environment is \"Production\". The password of the demo members is public, "
+        + "so they are made only in the environments Development and Demo.")]
     public void A_contradiction_gets_one_sentence(string settings, string expected) =>
         Assert.That(find(settings.Split(';')), Is.EqualTo(new[] { expected }));
+
+    [TestCase("Development")]
+    [TestCase("Demo")]
+    public void Demo_data_is_fine_where_nobody_real_signs_in(string environment) =>
+        Assert.That(findIn(environment, "DemoData:Enabled=true"), Is.Empty);
+
+    [Test]
+    public void A_computer_without_time_zones_is_told_so() => Assert.That(TimeZoneCheck.Find("Nowhere/City"), Is.EqualTo(new[]
+    {
+        "This computer does not know the time zone Nowhere/City. On Linux, install the package tzdata."
+    }));
+
+    [Test]
+    public void An_environment_variable_switches_one_transport_off()
+    {
+        // With a prefix, so the other tests of this process do not see it.
+        const string prefix = "LETSMEET_TEST_TRANSPORT_";
+        Environment.SetEnvironmentVariable($"{prefix}CommentSettings__Transports__LongPolling", "false");
+        var configuration = new ConfigurationBuilder().AddJsonFile(Path.Combine(TestFolders.Backend, "LetsMeet/appsettings.json")).AddEnvironmentVariables(prefix).Build();
+        Assert.That(SettingsCheck.FindProblems(configuration, "Production"), Is.Empty);
+        using var services = new ServiceCollection().AddFeatureSettings(configuration).BuildServiceProvider();
+        Assert.That(services.GetRequiredService<IOptions<CommentSettings>>().Value.Transports.GetEnabled(),
+            Is.EqualTo(new[] { CommentTransport.WebSockets, CommentTransport.ServerSentEvents }));
+    }
 
     [TestCase("S3", 4)]
     [TestCase("AzureBlob", 3)]
@@ -91,7 +134,7 @@ public class SettingsCheckTests
     public void A_null_in_the_file_is_named(string setting)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection([new(setting, null)]).Build();
-        Assert.That(SettingsCheck.FindProblems(configuration), Is.EqualTo(new[] { $"{setting} is null. Write a value, or leave the setting out." }));
+        Assert.That(SettingsCheck.FindProblems(configuration, "Production"), Is.EqualTo(new[] { $"{setting} is null. Write a value, or leave the setting out." }));
     }
 
     [Test]
@@ -155,6 +198,8 @@ public class SettingsCheckTests
     public void Addresses_for_containers_are_fine() =>
         Assert.That(find("HttpSettings:Urls:0=http://+:8080", "HttpSettings:Urls:1=http://*:8081", "HttpSettings:Urls:2=https://[::1]:8443"), Is.Empty);
 
-    private static IReadOnlyList<string> find(params string[] settings) => SettingsCheck.FindProblems(new ConfigurationBuilder()
-        .AddInMemoryCollection(settings.Select(s => s.Split('=', 2)).ToDictionary(s => s[0], s => (string?)s[1])).Build());
+    private static IReadOnlyList<string> find(params string[] settings) => findIn("Production", settings);
+
+    private static IReadOnlyList<string> findIn(string environment, params string[] settings) => SettingsCheck.FindProblems(new ConfigurationBuilder()
+        .AddInMemoryCollection(settings.Select(s => s.Split('=', 2)).ToDictionary(s => s[0], s => (string?)s[1])).Build(), environment);
 }

@@ -2,9 +2,14 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using LetsMeet.Database;
+using LetsMeet.Services.Comments.Hubs;
+using LetsMeet.Services.Comments.Models.DTOs;
 using LetsMeet.Services.Email.Services;
 using LetsMeet.Services.FileStorage.Services;
 using LetsMeet.Tests.Infrastructure;
+using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace LetsMeet.Tests.Live;
@@ -18,11 +23,7 @@ public class LiveTests
     private readonly string _name = $"test_{Guid.NewGuid():N}";
 
     [OneTimeSetUp]
-    public static void NeedServers()
-    {
-        if (Environment.GetEnvironmentVariable("LETSMEET_LIVE_TESTS") != "1")
-            Assert.Ignore("Set LETSMEET_LIVE_TESTS=1 to run the tests that need real servers.");
-    }
+    public static void NeedServers() => LiveServers.Need();
 
     [TestCase(DbType.Postgres, null)]
     [TestCase(DbType.Postgres, "app")]
@@ -31,35 +32,42 @@ public class LiveTests
     [TestCase(DbType.MySql, null)]
     public async Task Servers_that_start_together_share_a_database(DbType type, string? schema)
     {
-        var database = new DatabaseConnection(type, connectionTo(type), schema);
-        (string, string)[] settings =
-        [
-            ("DatabaseSettings:Type", $"{type}"), ("DatabaseSettings:ConnectionString", database.ConnectionString), ("DatabaseSettings:Schema", schema ?? "")
-        ];
-        await using var one = new TestApp(settings);
-        await using var two = new TestApp(settings);
-        try
-        {
-            var answers = await Task.WhenAll(new[] { one, two }.Select(app => Task.Run(() => app.CreateClient().GetAsync("/health/ready"))));
-            Assert.That(answers.Select(a => a.StatusCode), Has.All.EqualTo(HttpStatusCode.OK));
-            await DatabaseRules.CheckAsync(database);
-        }
-        finally
-        {
-            await using var db = AppDbFactory.Create(database);
-            await db.Database.EnsureDeletedAsync();
-        }
+        await using var database = new TestEngineDatabase(type, schema);
+        await using var one = new TestApp(database.Settings);
+        await using var two = new TestApp(database.Settings);
+        var answers = await Task.WhenAll(new[] { one, two }.Select(app => Task.Run(() => app.CreateClient().GetAsync("/health/ready"))));
+        Assert.That(answers.Select(a => a.StatusCode), Has.All.EqualTo(HttpStatusCode.OK));
+        await DatabaseRules.CheckAsync(database.Connection);
     }
 
     [Test]
     public async Task Redis_is_the_cache_of_all_servers()
     {
-        (string, string)[] settings = [("CacheSettings:Type", "Redis"), ("CacheSettings:RedisCacheSettings:Configuration", "127.0.0.1:33379")];
-        await using var one = new TestApp(settings);
-        await using var two = new TestApp(settings);
+        await using var one = new TestApp(LiveServers.Redis);
+        await using var two = new TestApp(LiveServers.Redis);
         Assert.That((await one.CreateClient().GetAsync("/health/ready")).StatusCode, Is.EqualTo(HttpStatusCode.OK));
         await one.Services.GetRequiredService<CommonLibraries.ICache>().SetAsync(_name, ["value"], new() { SlidingExpiration = TimeSpan.FromMinutes(1) });
         Assert.That(await two.Services.GetRequiredService<CommonLibraries.ICache>().GetArrayAsync<string>(_name), Is.EqualTo(new[] { "value" }));
+    }
+
+    [Test]
+    public async Task Redis_carries_the_messages_of_the_hub_to_the_other_servers()
+    {
+        await using var one = new TestApp(LiveServers.Redis) { AddServices = TestLogin.Add };
+        await using var two = new TestApp(LiveServers.Redis) { AddServices = TestLogin.Add };
+        await using var page = new HubConnectionBuilder().WithUrl(new Uri(two.Server.BaseAddress, CommentsHub.Path), HttpTransportType.LongPolling, options =>
+        {
+            options.HttpMessageHandlerFactory = _ => two.Server.CreateHandler();
+            foreach (var (name, values) in TestLogin.SignIn(two.CreateClient(), Guid.NewGuid()).DefaultRequestHeaders)
+                options.Headers[name] = string.Join(' ', values);
+        }).Build();
+        var received = new TaskCompletionSource<CommentRemovedDTO>(TaskCreationOptions.RunContinuationsAsynchronously);
+        page.On<CommentRemovedDTO>(nameof(ICommentsClient.CommentRemoved), received.SetResult);
+        await page.StartAsync();
+        var sent = new CommentRemovedDTO { ActivityId = Guid.NewGuid(), CommentId = Guid.NewGuid(), Sequence = 7 };
+        await one.Services.GetRequiredService<IHubContext<CommentsHub, ICommentsClient>>().Clients.All.CommentRemoved(sent);
+        var message = await received.Task.WaitAsync(TimeSpan.FromSeconds(20));
+        Assert.That((message.ActivityId, message.CommentId, message.Sequence), Is.EqualTo((sent.ActivityId, sent.CommentId, sent.Sequence)));
     }
 
     [Test]
@@ -110,11 +118,4 @@ public class LiveTests
         await files.CheckAsync(CancellationToken.None); // also before the first file
         await FileStoreRules.CheckAsync(files);
     }
-
-    private string connectionTo(DbType type) => type switch
-    {
-        DbType.Postgres => $"Host=127.0.0.1;Port=33432;Username=postgres;Password=LetsMeet_1;Database={_name}",
-        DbType.SqlServer => $"Server=127.0.0.1,33433;User Id=sa;Password=LetsMeet_1;TrustServerCertificate=true;Database={_name}",
-        _ => $"Server=127.0.0.1;Port=33306;User ID=root;Password=LetsMeet_1;Database={_name}"
-    };
 }

@@ -46,6 +46,9 @@ public class PublishedTests
     }
 
     [Test]
+    public void The_description_of_the_API_is_not_part_of_it() => Assert.That(File.Exists(_published.PathOf("openapi.json")), Is.False);
+
+    [Test]
     public async Task A_content_root_that_is_named_counts()
     {
         using var chosen = new TempFolder();

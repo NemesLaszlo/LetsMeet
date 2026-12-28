@@ -1,0 +1,3053 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "LetsMeet | v1",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/activities": {
+      "get": {
+        "tags": [
+          "Activities"
+        ],
+        "summary": "A part of the list of activities, in the order of their start.",
+        "operationId": "Activities_List",
+        "parameters": [
+          {
+            "name": "filter",
+            "in": "query",
+            "description": "Default: \u0060All\u0060.",
+            "schema": {
+              "$ref": "#/components/schemas/ActivityFilter"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "The earliest start. Default: now.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "\u0060nextCursor\u0060 of the last answer. Without it the list begins at the start.",
+            "schema": {
+              "maxLength": 100,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "description": "How many, from 1 to 50. Default: 20.",
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityListDTO"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      },
+      "post": {
+        "tags": [
+          "Activities"
+        ],
+        "summary": "Creates an activity. The reader is its host and goes there.",
+        "description": "Errors: InvalidTimeZone, InvalidLocalTime, StartInPast, TooManyActivities.",
+        "operationId": "Activities_Create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveActivityDTO"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveActivityDTO"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveActivityDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityDTO"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      }
+    },
+    "/api/activities/{id}": {
+      "get": {
+        "tags": [
+          "Activities"
+        ],
+        "summary": "One activity.",
+        "description": "Errors: ActivityNotFound.",
+        "operationId": "Activities_Get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityDTO"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      },
+      "put": {
+        "tags": [
+          "Activities"
+        ],
+        "summary": "Changes one\u0027s own activity. Those who go get a mail when its time or place is another one.",
+        "description": "Errors: InvalidTimeZone, InvalidLocalTime, StartInPast, NotHost, ActivityNotFound, ActivityCanceled, ActivityStarted.",
+        "operationId": "Activities_Update",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveActivityDTO"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveActivityDTO"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveActivityDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityDTO"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      },
+      "delete": {
+        "tags": [
+          "Activities"
+        ],
+        "summary": "Deletes one\u0027s own activity with its comments. Moderators can delete every activity.",
+        "description": "Errors: NotHost, ActivityNotFound.",
+        "operationId": "Activities_Delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      }
+    },
+    "/api/activities/{id}/attendees": {
+      "get": {
+        "tags": [
+          "Activities"
+        ],
+        "summary": "One page of those who go, the host first.",
+        "description": "Errors: ActivityNotFound.",
+        "operationId": "Activities_ListAttendees",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "description": "The size of a page, from 1 to 50. Default: 20.",
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "How many items to skip. Default: 0.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginationDTOOfAttendeeDTO"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      }
+    },
+    "/api/activities/{id}/cancel": {
+      "post": {
+        "tags": [
+          "Activities"
+        ],
+        "summary": "Cancels one\u0027s own activity, and mails those who go. Nothing changes when it is canceled already.",
+        "description": "Errors: NotHost, ActivityNotFound, ActivityStarted.",
+        "operationId": "Activities_Cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityDTO"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      }
+    },
+    "/api/activities/{id}/reactivate": {
+      "post": {
+        "tags": [
+          "Activities"
+        ],
+        "summary": "Takes the cancellation back, and mails those who go. Nothing changes when it is not canceled.",
+        "description": "Errors: NotHost, ActivityNotFound, ActivityStarted.",
+        "operationId": "Activities_Reactivate",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityDTO"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      }
+    },
+    "/api/activities/{id}/attendance": {
+      "put": {
+        "tags": [
+          "Activities"
+        ],
+        "summary": "The reader goes. Nothing changes when the reader does already.",
+        "description": "Errors: ActivityNotFound, ActivityCanceled, ActivityStarted.",
+        "operationId": "Activities_Join",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      },
+      "delete": {
+        "tags": [
+          "Activities"
+        ],
+        "summary": "The reader does not go any more. Nothing changes when the reader did not go.",
+        "description": "Errors: ActivityNotFound, HostCannotLeave, ActivityStarted.",
+        "operationId": "Activities_Leave",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      }
+    },
+    "/api/members/{id}/activities": {
+      "get": {
+        "tags": [
+          "MemberActivities"
+        ],
+        "summary": "A part of the activities of a member.",
+        "description": "Errors: MemberNotFound.",
+        "operationId": "MemberActivities_List",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "Default: \u0060Upcoming\u0060.",
+            "schema": {
+              "$ref": "#/components/schemas/MemberActivityKind"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "\u0060nextCursor\u0060 of the last answer. Without it the list begins at the start.",
+            "schema": {
+              "maxLength": 100,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "description": "How many, from 1 to 50. Default: 20.",
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityListDTO"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      }
+    },
+    "/api/app/time-zones": {
+      "get": {
+        "tags": [
+          "TimeZones"
+        ],
+        "summary": "Their names in the IANA list, such as \u0060America/New_York\u0060.",
+        "operationId": "TimeZones_List",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      }
+    },
+    "/api/app": {
+      "get": {
+        "tags": [
+          "App"
+        ],
+        "summary": "The name and the version of the application, and what the server allows.",
+        "operationId": "App_GetInfo",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppInfoDTO"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/activities/{id}/comments": {
+      "get": {
+        "tags": [
+          "Comments"
+        ],
+        "summary": "A part of the comments, newest first.",
+        "description": "Errors: ActivityNotFound.",
+        "operationId": "Comments_List",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "description": "Only those with a smaller \u0060sequence\u0060. Without it, the newest.",
+            "schema": {
+              "maximum": 9223372036854776000,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "description": "How many, from 1 to 100. Default: 50.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentListDTO"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      },
+      "post": {
+        "tags": [
+          "Comments"
+        ],
+        "summary": "Writes a comment. 200 instead of 201: it was stored before, and this is what was stored.",
+        "description": "Errors: ActivityNotFound, CommentIdTaken, TooManyComments.",
+        "operationId": "Comments_Create",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCommentDTO"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCommentDTO"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCommentDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentDTO"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentDTO"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      }
+    },
+    "/api/activities/{id}/comments/changes": {
+      "get": {
+        "tags": [
+          "Comments"
+        ],
+        "summary": "What was added and removed after a number. A page asks this after each new connection and when it sees a gap.",
+        "description": "Errors: ActivityNotFound.",
+        "operationId": "Comments_ListChanges",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The activity.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "description": "\u0060lastSequence\u0060 of the last answer.",
+            "required": true,
+            "schema": {
+              "maximum": 9223372036854776000,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentChangesDTO"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      }
+    },
+    "/api/activities/{id}/comments/{commentId}": {
+      "delete": {
+        "tags": [
+          "Comments"
+        ],
+        "summary": "Removes a comment: the author, the host or a moderator. Nothing changes when it is removed already.",
+        "description": "Errors: Forbidden, ActivityNotFound, CommentNotFound.",
+        "operationId": "Comments_Delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "commentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      }
+    },
+    "/api/members/{id}/followers": {
+      "get": {
+        "tags": [
+          "Follows"
+        ],
+        "summary": "One page of those who follow the member, newest first.",
+        "description": "Errors: MemberNotFound.",
+        "operationId": "Follows_ListFollowers",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "description": "The size of a page, from 1 to 50. Default: 20.",
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "How many items to skip. Default: 0.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginationDTOOfFollowedMemberDTO"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      }
+    },
+    "/api/members/{id}/following": {
+      "get": {
+        "tags": [
+          "Follows"
+        ],
+        "summary": "One page of those whom the member follows, newest first.",
+        "description": "Errors: MemberNotFound.",
+        "operationId": "Follows_ListFollowing",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "description": "The size of a page, from 1 to 50. Default: 20.",
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "description": "How many items to skip. Default: 0.",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginationDTOOfFollowedMemberDTO"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      }
+    },
+    "/api/members/{id}/follow": {
+      "put": {
+        "tags": [
+          "Follows"
+        ],
+        "summary": "Follows the member. Nothing changes when the reader does already.",
+        "description": "Errors: CannotFollowSelf, MemberNotFound.",
+        "operationId": "Follows_Follow",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      },
+      "delete": {
+        "tags": [
+          "Follows"
+        ],
+        "summary": "Stops following the member. Nothing changes when the reader does not follow.",
+        "description": "Errors: CannotFollowSelf, MemberNotFound.",
+        "operationId": "Follows_Unfollow",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      }
+    },
+    "/api/members/{id}": {
+      "get": {
+        "tags": [
+          "Members"
+        ],
+        "summary": "The page of a member.",
+        "description": "Errors: MemberNotFound.",
+        "operationId": "Members_Get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberDTO"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      }
+    },
+    "/api/members/me": {
+      "get": {
+        "tags": [
+          "Members"
+        ],
+        "summary": "One\u0027s own page.",
+        "operationId": "Members_GetOwn",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnMemberDTO"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      },
+      "put": {
+        "tags": [
+          "Members"
+        ],
+        "summary": "Changes one\u0027s own page.",
+        "operationId": "Members_UpdateOwn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMemberDTO"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMemberDTO"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMemberDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnMemberDTO"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      }
+    },
+    "/api/members/me/export": {
+      "get": {
+        "tags": [
+          "OwnData"
+        ],
+        "summary": "A ZIP file with everything that the person has entered.",
+        "operationId": "OwnData_Export",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      }
+    },
+    "/api/photos": {
+      "post": {
+        "tags": [
+          "Photos"
+        ],
+        "summary": "Adds a photo to one\u0027s own page. The first one becomes the main photo.",
+        "description": "The three numbers choose the square to keep, in pixels of the upright picture: its distance from the left and from the top, and the length of its sides, at least 200. Without them it is the largest square in the middle. Errors: PhotoTooLarge, TooManyPhotos, PhotoNotAPicture, PhotoTooManyPixels, PhotoCropInvalid, ServerBusy.",
+        "operationId": "Photos_Upload",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "file"
+                ],
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  },
+                  "cropX": {
+                    "type": "integer",
+                    "format": "int32"
+                  },
+                  "cropY": {
+                    "type": "integer",
+                    "format": "int32"
+                  },
+                  "cropSize": {
+                    "type": "integer",
+                    "format": "int32"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoDTO"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      }
+    },
+    "/api/photos/{id}/main": {
+      "put": {
+        "tags": [
+          "Photos"
+        ],
+        "summary": "Makes one of one\u0027s own photos the main one.",
+        "description": "Errors: PhotoNotFound.",
+        "operationId": "Photos_SetMain",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      }
+    },
+    "/api/photos/{id}": {
+      "delete": {
+        "tags": [
+          "Photos"
+        ],
+        "summary": "Deletes one of one\u0027s own photos. Moderators can delete every photo.",
+        "description": "Errors: PhotoNotFound.",
+        "operationId": "Photos_Delete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      }
+    },
+    "/api/photos/{id}/{size}": {
+      "get": {
+        "tags": [
+          "Photos"
+        ],
+        "summary": "The picture itself, small or large.",
+        "description": "Errors: PhotoNotFound.",
+        "operationId": "Photos_GetFile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "size",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PhotoSize"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      }
+    },
+    "/api/moderation/summary": {
+      "get": {
+        "tags": [
+          "Moderation"
+        ],
+        "summary": "What waits for the moderators, for the number in the menu.",
+        "operationId": "Moderation_GetSummary",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationSummaryDTO"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Moderator"
+      }
+    },
+    "/api/moderation/reports": {
+      "get": {
+        "tags": [
+          "Moderation"
+        ],
+        "summary": "One page of the reports, oldest first.",
+        "operationId": "Moderation_ListReports",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "description": "Default: \u0060Open\u0060.",
+            "schema": {
+              "$ref": "#/components/schemas/ReportState"
+            }
+          },
+          {
+            "name": "count",
+            "in": "query",
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginationDTOOfReportSummaryDTO"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Moderator"
+      }
+    },
+    "/api/moderation/reports/{id}": {
+      "get": {
+        "tags": [
+          "Moderation"
+        ],
+        "summary": "One report, with what the thing says now.",
+        "description": "Errors: ReportNotFound.",
+        "operationId": "Moderation_GetReport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportDTO"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Moderator"
+      }
+    },
+    "/api/moderation/reports/{id}/close": {
+      "post": {
+        "tags": [
+          "Moderation"
+        ],
+        "summary": "Closes a report, and all other open ones about the same thing.",
+        "description": "Errors: ReportNotFound, ReportAlreadyClosed.",
+        "operationId": "Moderation_CloseReport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseReportDTO"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseReportDTO"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseReportDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Moderator"
+      }
+    },
+    "/api/moderation/members/{id}/bio": {
+      "delete": {
+        "tags": [
+          "Moderation"
+        ],
+        "summary": "Clears what a member wrote about themselves.",
+        "description": "Errors: MemberNotFound.",
+        "operationId": "Moderation_ClearBio",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Moderator"
+      }
+    },
+    "/api/reports": {
+      "post": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Reports something. 200 instead of 201: the reader has reported it before, and this is the id of that report.",
+        "description": "Errors: CannotReportOwn, ReportTargetNotFound, TooManyReports.",
+        "operationId": "Reports_Create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReportDTO"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReportDTO"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReportDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportIdDTO"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportIdDTO"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Any error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDTO"
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "Public"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ActivityCategory": {
+        "enum": [
+          "Culture",
+          "Drinks",
+          "Film",
+          "Food",
+          "Music",
+          "Travel"
+        ],
+        "description": "What an activity is about. The names are stored, so an old one keeps its name for good."
+      },
+      "ActivityDTO": {
+        "required": [
+          "description",
+          "startsAtLocal",
+          "id",
+          "title",
+          "excerpt",
+          "category",
+          "city",
+          "venue",
+          "startsAt",
+          "timeZone",
+          "canceled",
+          "host",
+          "attendeeCount",
+          "attendees",
+          "isGoing",
+          "isHost"
+        ],
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "description": "Plain text with line breaks."
+          },
+          "startsAtLocal": {
+            "type": "string",
+            "description": "The start on the clocks of the place, such as \u00602027-06-18T18:00\u0060. A form that changes the activity begins with it."
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string",
+            "description": "The first 150 characters of the description."
+          },
+          "category": {
+            "$ref": "#/components/schemas/ActivityCategory"
+          },
+          "city": {
+            "type": "string"
+          },
+          "venue": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "description": "In UTC.",
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "The time zone of the place, such as \u0060America/New_York\u0060."
+          },
+          "canceled": {
+            "type": "boolean"
+          },
+          "host": {
+            "$ref": "#/components/schemas/MemberCardDTO"
+          },
+          "attendeeCount": {
+            "type": "integer",
+            "description": "How many go, the host included.",
+            "format": "int32"
+          },
+          "attendees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberCardDTO"
+            },
+            "description": "The first five of them, the host first."
+          },
+          "isGoing": {
+            "type": "boolean",
+            "description": "Whether the reader goes."
+          },
+          "isHost": {
+            "type": "boolean",
+            "description": "Whether the reader is the host."
+          }
+        },
+        "description": "An activity with everything about it."
+      },
+      "ActivityFilter": {
+        "enum": [
+          "All",
+          "Going",
+          "Hosting"
+        ],
+        "description": "Which activities the list shows."
+      },
+      "ActivityListDTO": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivitySummaryDTO"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Send it as \u0060cursor\u0060 to get the next part. Null: this was the last one. Its form can change."
+          }
+        },
+        "description": "A part of a list of activities. The list can change while somebody reads it, so the next part begins at a cursor and not at a number: no activity comes twice or is left out."
+      },
+      "ActivitySummaryDTO": {
+        "required": [
+          "id",
+          "title",
+          "excerpt",
+          "category",
+          "city",
+          "venue",
+          "startsAt",
+          "timeZone",
+          "canceled",
+          "host",
+          "attendeeCount",
+          "attendees",
+          "isGoing",
+          "isHost"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string",
+            "description": "The first 150 characters of the description."
+          },
+          "category": {
+            "$ref": "#/components/schemas/ActivityCategory"
+          },
+          "city": {
+            "type": "string"
+          },
+          "venue": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "description": "In UTC.",
+            "format": "date-time"
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "The time zone of the place, such as \u0060America/New_York\u0060."
+          },
+          "canceled": {
+            "type": "boolean"
+          },
+          "host": {
+            "$ref": "#/components/schemas/MemberCardDTO"
+          },
+          "attendeeCount": {
+            "type": "integer",
+            "description": "How many go, the host included.",
+            "format": "int32"
+          },
+          "attendees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberCardDTO"
+            },
+            "description": "The first five of them, the host first."
+          },
+          "isGoing": {
+            "type": "boolean",
+            "description": "Whether the reader goes."
+          },
+          "isHost": {
+            "type": "boolean",
+            "description": "Whether the reader is the host."
+          }
+        },
+        "description": "An activity as lists show it."
+      },
+      "AppInfoDTO": {
+        "required": [
+          "name",
+          "logo",
+          "links",
+          "version",
+          "demo",
+          "mail",
+          "comments",
+          "photos"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What the pages call the application."
+          },
+          "logo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The address of the logo. Null: the frontend shows the one it brings."
+          },
+          "links": {
+            "$ref": "#/components/schemas/AppLinksDTO"
+          },
+          "version": {
+            "type": "string",
+            "description": "Such as \u00602.0.0\u0060. A page that was loaded from an older one can ask for a reload."
+          },
+          "demo": {
+            "type": "boolean",
+            "description": "The application was filled with invented members, and the sign-in page tells the name of one to look around with."
+          },
+          "mail": {
+            "type": "boolean",
+            "description": "The application can send mail. Without it, nobody hears about a change of an activity by mail."
+          },
+          "comments": {
+            "$ref": "#/components/schemas/CommentInfoDTO"
+          },
+          "photos": {
+            "$ref": "#/components/schemas/PhotoInfoDTO"
+          }
+        },
+        "description": "What the pages need before anybody has signed in."
+      },
+      "AppLinksDTO": {
+        "required": [
+          "privacy",
+          "terms",
+          "contact"
+        ],
+        "type": "object",
+        "properties": {
+          "privacy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "terms": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contact": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "The links at the end of each page. Null: there is no such page, and no link."
+      },
+      "AttendeeDTO": {
+        "required": [
+          "isHost",
+          "isFollowing",
+          "id",
+          "userName",
+          "displayName",
+          "mainPhotoId"
+        ],
+        "type": "object",
+        "properties": {
+          "isHost": {
+            "type": "boolean"
+          },
+          "isFollowing": {
+            "type": "boolean",
+            "description": "Whether the reader follows this member."
+          },
+          "id": {
+            "type": "string",
+            "description": "The id of the account. Links use it, because names can change.",
+            "format": "uuid"
+          },
+          "userName": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "The name to show."
+          },
+          "mainPhotoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null when the member has no photo. The page then shows initials.",
+            "format": "uuid"
+          }
+        },
+        "description": "Somebody who goes to an activity."
+      },
+      "CloseReportDTO": {
+        "required": [
+          "resolution"
+        ],
+        "type": "object",
+        "properties": {
+          "resolution": {
+            "description": "\u0060Dismissed\u0060, \u0060Handled\u0060 or \u0060Removed\u0060. The last one also removes the thing, and does not work for a member.",
+            "$ref": "#/components/schemas/ReportResolution"
+          }
+        },
+        "description": "What a moderator decided."
+      },
+      "CommentChangesDTO": {
+        "required": [
+          "added",
+          "removedIds",
+          "lastSequence",
+          "more"
+        ],
+        "type": "object",
+        "properties": {
+          "added": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommentDTO"
+            },
+            "description": "The new ones, oldest first. One that was removed again is not here."
+          },
+          "removedIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The ids of those that were removed. The page may never have had some of them."
+          },
+          "lastSequence": {
+            "type": "integer",
+            "description": "Everything up to this number is known now. The next question asks for what came after it.",
+            "format": "int64"
+          },
+          "more": {
+            "type": "boolean",
+            "description": "There was more than one answer holds. Ask again at once."
+          }
+        },
+        "description": "What happened to the comments of an activity since a number."
+      },
+      "CommentDTO": {
+        "required": [
+          "id",
+          "activityId",
+          "author",
+          "body",
+          "sequence",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "activityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "author": {
+            "$ref": "#/components/schemas/MemberCardDTO"
+          },
+          "body": {
+            "type": "string",
+            "description": "Plain text with line breaks. Show it as text: it is not checked for HTML."
+          },
+          "sequence": {
+            "type": "integer",
+            "description": "Comments are ordered by this number. New and removed comments of an activity share one count, so after a removal a number is missing.",
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "A comment on an activity."
+      },
+      "CommentInfoDTO": {
+        "required": [
+          "transports"
+        ],
+        "type": "object",
+        "properties": {
+          "transports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommentTransport"
+            },
+            "description": "The ways that the server allows, in the order to try them. With \u0060WebSockets\u0060 alone the page skips the negotiation, and several servers need no sticky sessions."
+          }
+        },
+        "description": "How the pages connect to the hub of the comments."
+      },
+      "CommentListDTO": {
+        "required": [
+          "items",
+          "lastSequence",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommentDTO"
+            },
+            "description": "Newest first."
+          },
+          "lastSequence": {
+            "type": "integer",
+            "description": "Everything up to this number is known now. Ask for the changes after it.",
+            "format": "int64"
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "There are older ones. Send the smallest \u0060sequence\u0060 as \u0060before\u0060 to get them."
+          }
+        },
+        "description": "A part of the comments of an activity."
+      },
+      "CommentRemovedDTO": {
+        "required": [
+          "activityId",
+          "commentId",
+          "sequence"
+        ],
+        "type": "object",
+        "properties": {
+          "activityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "commentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sequence": {
+            "type": "integer",
+            "description": "The number of the removal, in the same count as \u0060sequence\u0060 of the comments.",
+            "format": "int64"
+          }
+        },
+        "description": "The message of the hub \u0060/hubs/comments\u0060 when a comment was removed."
+      },
+      "CommentTransport": {
+        "enum": [
+          "WebSockets",
+          "ServerSentEvents",
+          "LongPolling"
+        ],
+        "description": "How a browser hears about new comments. The names are those of SignalR."
+      },
+      "CreateCommentDTO": {
+        "required": [
+          "id",
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "A new UUID that the browser makes. Send the comment again with the same one when the answer got lost.",
+            "format": "uuid"
+          },
+          "body": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string",
+            "description": "Plain text. Spaces at its ends are taken off."
+          }
+        },
+        "description": "A new comment."
+      },
+      "CreateReportDTO": {
+        "required": [
+          "kind",
+          "targetId",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ReportKind"
+          },
+          "targetId": {
+            "type": "string",
+            "description": "The id of the activity, comment, photo or member.",
+            "format": "uuid"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/ReportReason"
+          },
+          "text": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What a moderator should know. May be left out."
+          }
+        },
+        "description": "Reports something to the moderators."
+      },
+      "ErrorResponseDTO": {
+        "required": [
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Identifies the request in the logs."
+          },
+          "error": {
+            "enum": [
+              "Unexpected",
+              "InvalidInput",
+              "LoginRequired",
+              "Forbidden",
+              "NotFound",
+              "ActivityNotFound",
+              "NotHost",
+              "InvalidTimeZone",
+              "InvalidLocalTime",
+              "StartInPast",
+              "TooManyActivities",
+              "ActivityCanceled",
+              "ActivityStarted",
+              "HostCannotLeave",
+              "CommentNotFound",
+              "CommentIdTaken",
+              "TooManyComments",
+              "MemberNotFound",
+              "CannotFollowSelf",
+              "PhotoNotFound",
+              "PhotoTooLarge",
+              "TooManyPhotos",
+              "PhotoNotAPicture",
+              "PhotoTooManyPixels",
+              "PhotoCropInvalid",
+              "ServerBusy",
+              "ReportNotFound",
+              "ReportTargetNotFound",
+              "CannotReportOwn",
+              "TooManyReports",
+              "ReportAlreadyClosed"
+            ],
+            "description": "The errors that a caller can tell apart."
+          },
+          "message": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The text for the caller."
+          },
+          "details": {
+            "description": "Anything else the caller needs, such as the fields that were invalid."
+          }
+        },
+        "description": "The body of every failed response."
+      },
+      "FollowedMemberDTO": {
+        "required": [
+          "isFollowing",
+          "id",
+          "userName",
+          "displayName",
+          "mainPhotoId"
+        ],
+        "type": "object",
+        "properties": {
+          "isFollowing": {
+            "type": "boolean",
+            "description": "Whether the reader follows this member."
+          },
+          "id": {
+            "type": "string",
+            "description": "The id of the account. Links use it, because names can change.",
+            "format": "uuid"
+          },
+          "userName": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "The name to show."
+          },
+          "mainPhotoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null when the member has no photo. The page then shows initials.",
+            "format": "uuid"
+          }
+        },
+        "description": "An entry in a list of followers, or of those whom a member follows."
+      },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
+      },
+      "MemberActivityKind": {
+        "enum": [
+          "Upcoming",
+          "Past",
+          "Hosting"
+        ],
+        "description": "Which activities the page of a member shows."
+      },
+      "MemberCardDTO": {
+        "required": [
+          "id",
+          "userName",
+          "displayName",
+          "mainPhotoId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The id of the account. Links use it, because names can change.",
+            "format": "uuid"
+          },
+          "userName": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "The name to show."
+          },
+          "mainPhotoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null when the member has no photo. The page then shows initials.",
+            "format": "uuid"
+          }
+        },
+        "description": "A member as lists show them: the name and the main photo."
+      },
+      "MemberDTO": {
+        "required": [
+          "bio",
+          "photos",
+          "followerCount",
+          "followingCount",
+          "isFollowing",
+          "id",
+          "userName",
+          "displayName",
+          "mainPhotoId"
+        ],
+        "type": "object",
+        "properties": {
+          "bio": {
+            "type": "string",
+            "description": "What the member wrote about themselves. Plain text, perhaps empty."
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhotoDTO"
+            },
+            "description": "The main photo first, then the newest."
+          },
+          "followerCount": {
+            "type": "integer",
+            "description": "How many visible members follow this one.",
+            "format": "int32"
+          },
+          "followingCount": {
+            "type": "integer",
+            "description": "How many visible members this one follows.",
+            "format": "int32"
+          },
+          "isFollowing": {
+            "type": "boolean",
+            "description": "Whether the reader follows this member."
+          },
+          "id": {
+            "type": "string",
+            "description": "The id of the account. Links use it, because names can change.",
+            "format": "uuid"
+          },
+          "userName": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "The name to show."
+          },
+          "mainPhotoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null when the member has no photo. The page then shows initials.",
+            "format": "uuid"
+          }
+        },
+        "description": "The page of a member."
+      },
+      "ModerationSummaryDTO": {
+        "required": [
+          "openReports"
+        ],
+        "type": "object",
+        "properties": {
+          "openReports": {
+            "type": "integer",
+            "description": "How many reports are open.",
+            "format": "int32"
+          }
+        },
+        "description": "What waits for the moderators."
+      },
+      "OwnMemberDTO": {
+        "required": [
+          "notifyByEmail",
+          "bio",
+          "photos",
+          "followerCount",
+          "followingCount",
+          "isFollowing",
+          "id",
+          "userName",
+          "displayName",
+          "mainPhotoId"
+        ],
+        "type": "object",
+        "properties": {
+          "notifyByEmail": {
+            "type": "boolean",
+            "description": "Whether mails tell about changes of the activities that the member attends."
+          },
+          "bio": {
+            "type": "string",
+            "description": "What the member wrote about themselves. Plain text, perhaps empty."
+          },
+          "photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhotoDTO"
+            },
+            "description": "The main photo first, then the newest."
+          },
+          "followerCount": {
+            "type": "integer",
+            "description": "How many visible members follow this one.",
+            "format": "int32"
+          },
+          "followingCount": {
+            "type": "integer",
+            "description": "How many visible members this one follows.",
+            "format": "int32"
+          },
+          "isFollowing": {
+            "type": "boolean",
+            "description": "Whether the reader follows this member."
+          },
+          "id": {
+            "type": "string",
+            "description": "The id of the account. Links use it, because names can change.",
+            "format": "uuid"
+          },
+          "userName": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "The name to show."
+          },
+          "mainPhotoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Null when the member has no photo. The page then shows initials.",
+            "format": "uuid"
+          }
+        },
+        "description": "One\u0027s own page, with what nobody else sees."
+      },
+      "PaginationDTOOfAttendeeDTO": {
+        "required": [
+          "offset",
+          "totalItemCount",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "offset": {
+            "type": "integer",
+            "description": "How many items were skipped.",
+            "format": "int32"
+          },
+          "count": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The page size that was asked for; null when there was none.",
+            "format": "int32"
+          },
+          "totalItemCount": {
+            "type": "integer",
+            "description": "How many items there are on all pages.",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttendeeDTO"
+            },
+            "description": "The items of this page."
+          }
+        },
+        "description": "One page of a list."
+      },
+      "PaginationDTOOfFollowedMemberDTO": {
+        "required": [
+          "offset",
+          "totalItemCount",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "offset": {
+            "type": "integer",
+            "description": "How many items were skipped.",
+            "format": "int32"
+          },
+          "count": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The page size that was asked for; null when there was none.",
+            "format": "int32"
+          },
+          "totalItemCount": {
+            "type": "integer",
+            "description": "How many items there are on all pages.",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FollowedMemberDTO"
+            },
+            "description": "The items of this page."
+          }
+        },
+        "description": "One page of a list."
+      },
+      "PaginationDTOOfReportSummaryDTO": {
+        "required": [
+          "offset",
+          "totalItemCount",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "offset": {
+            "type": "integer",
+            "description": "How many items were skipped.",
+            "format": "int32"
+          },
+          "count": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The page size that was asked for; null when there was none.",
+            "format": "int32"
+          },
+          "totalItemCount": {
+            "type": "integer",
+            "description": "How many items there are on all pages.",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportSummaryDTO"
+            },
+            "description": "The items of this page."
+          }
+        },
+        "description": "One page of a list."
+      },
+      "PhotoDTO": {
+        "required": [
+          "id",
+          "isMain",
+          "width",
+          "height",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isMain": {
+            "type": "boolean",
+            "description": "Whether lists show this one."
+          },
+          "width": {
+            "type": "integer",
+            "description": "The width of the large picture in pixels.",
+            "format": "int32"
+          },
+          "height": {
+            "type": "integer",
+            "description": "The height of the large picture in pixels.",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "A photo of a member. The pictures are at \u0060/api/photos/{id}/thumb\u0060 and \u0060/api/photos/{id}/full\u0060."
+      },
+      "PhotoInfoDTO": {
+        "required": [
+          "maxUploadBytes",
+          "maxPhotos"
+        ],
+        "type": "object",
+        "properties": {
+          "maxUploadBytes": {
+            "type": "integer",
+            "description": "The size of one file.",
+            "format": "int64"
+          },
+          "maxPhotos": {
+            "type": "integer",
+            "description": "For one member.",
+            "format": "int32"
+          }
+        },
+        "description": "What members can upload, so that a page can refuse a file before it is sent."
+      },
+      "PhotoSize": {
+        "enum": [
+          "Thumb",
+          "Full"
+        ],
+        "description": "Which picture of a photo."
+      },
+      "ReportDTO": {
+        "required": [
+          "text",
+          "reporter",
+          "targetId",
+          "target",
+          "resolution",
+          "closedAt",
+          "id",
+          "kind",
+          "reason",
+          "state",
+          "reportedMember",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "What the reporter wrote, perhaps empty."
+          },
+          "reporter": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Who sent it. Null when the account is disabled or deleted.",
+                "$ref": "#/components/schemas/MemberCardDTO"
+              }
+            ]
+          },
+          "targetId": {
+            "type": "string",
+            "description": "The id of the activity, comment, photo or member.",
+            "format": "uuid"
+          },
+          "target": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "What the thing says now. Null when it does not exist any more.",
+                "$ref": "#/components/schemas/ReportTargetDTO"
+              }
+            ]
+          },
+          "resolution": {
+            "$ref": "#/components/schemas/ReportResolution"
+          },
+          "closedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ReportKind"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/ReportReason"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ReportState"
+          },
+          "reportedMember": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The member whom it concerns. Null when the account is disabled or deleted.",
+                "$ref": "#/components/schemas/MemberCardDTO"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "A report with everything that a moderator needs to decide."
+      },
+      "ReportIdDTO": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "description": "The answer to somebody who reported something. What becomes of it is for the moderators only."
+      },
+      "ReportKind": {
+        "enum": [
+          "Activity",
+          "Comment",
+          "Photo",
+          "Member"
+        ],
+        "description": "What a report is about. The names are stored, so an old one keeps its name for good."
+      },
+      "ReportReason": {
+        "enum": [
+          "Spam",
+          "Harassment",
+          "Inappropriate",
+          "Other"
+        ],
+        "description": "Why somebody reports something. The names are stored, so an old one keeps its name for good."
+      },
+      "ReportResolution": {
+        "enum": [
+          "None",
+          "Dismissed",
+          "Removed",
+          "Handled",
+          "AccountDeleted"
+        ],
+        "description": "How a report ended. The names are stored, so an old one keeps its name for good."
+      },
+      "ReportState": {
+        "enum": [
+          "Open",
+          "Closed"
+        ],
+        "description": "Whether a report waits for a moderator. The names are stored, so an old one keeps its name for good."
+      },
+      "ReportSummaryDTO": {
+        "required": [
+          "id",
+          "kind",
+          "reason",
+          "state",
+          "reportedMember",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ReportKind"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/ReportReason"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ReportState"
+          },
+          "reportedMember": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The member whom it concerns. Null when the account is disabled or deleted.",
+                "$ref": "#/components/schemas/MemberCardDTO"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "description": "A report as the list shows it."
+      },
+      "ReportTargetDTO": {
+        "required": [
+          "title",
+          "text",
+          "activityId",
+          "photoId"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The title of an activity, also of the one that a comment belongs to. Otherwise null."
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The description of an activity, the text of a comment, or what a member writes about themselves. Null for a photo."
+          },
+          "activityId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The activity to open: the one that was reported, or the one that a comment belongs to. Otherwise null.",
+            "format": "uuid"
+          },
+          "photoId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The photo to show. Otherwise null.",
+            "format": "uuid"
+          }
+        },
+        "description": "What was reported, as it is now and not as it was when somebody reported it."
+      },
+      "SaveActivityDTO": {
+        "required": [
+          "title",
+          "description",
+          "category",
+          "city",
+          "venue",
+          "startsAtLocal",
+          "timeZone"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "description": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string",
+            "description": "Plain text. Line breaks stay."
+          },
+          "category": {
+            "$ref": "#/components/schemas/ActivityCategory"
+          },
+          "city": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "venue": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "startsAtLocal": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$",
+            "type": "string",
+            "description": "The start on the clocks of the place, such as \u00602027-06-18T18:00\u0060. The server turns it into UTC. A time that exists twice, because the clocks go back, means the first one."
+          },
+          "timeZone": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string",
+            "description": "The time zone of the place, one of \u0060/api/app/time-zones\u0060."
+          }
+        },
+        "description": "What the host enters, for a new activity and for a change."
+      },
+      "Stream": {
+        "type": "string",
+        "format": "binary"
+      },
+      "UpdateMemberDTO": {
+        "required": [
+          "bio",
+          "notifyByEmail"
+        ],
+        "type": "object",
+        "properties": {
+          "bio": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string",
+            "description": "Plain text. Empty takes it away."
+          },
+          "notifyByEmail": {
+            "type": "boolean",
+            "description": "Whether mails tell about changes of the activities that the member attends."
+          }
+        },
+        "description": "What members change about themselves. Names, email and password belong to the account."
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Activities"
+    },
+    {
+      "name": "MemberActivities"
+    },
+    {
+      "name": "TimeZones"
+    },
+    {
+      "name": "App"
+    },
+    {
+      "name": "Comments"
+    },
+    {
+      "name": "Follows"
+    },
+    {
+      "name": "Members"
+    },
+    {
+      "name": "OwnData"
+    },
+    {
+      "name": "Photos"
+    },
+    {
+      "name": "Moderation"
+    },
+    {
+      "name": "Reports"
+    }
+  ]
+}

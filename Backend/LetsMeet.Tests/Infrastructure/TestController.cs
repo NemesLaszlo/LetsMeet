@@ -1,3 +1,5 @@
+using LetsMeet.Common;
+using LetsMeet.Common.Authorization;
 using LetsMeet.Services.FileStorage.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -37,7 +39,10 @@ public class TestController(IFileStore files) : ControllerBase
     [HttpGet("bad"), AllowAnonymous]
     public string FailAsKestrel() => throw new BadHttpRequestException("hidden", StatusCodes.Status400BadRequest);
 
-    [HttpGet("admins"), Authorize(Roles = "Admin")]
+    [HttpGet("limit"), AllowAnonymous]
+    public string FailAtLimit() => throw Errors.TooManyComments(TimeSpan.FromSeconds(41.2));
+
+    [HttpGet("admins"), Authorize(nameof(Permission.SuperAdmin))]
     public string GetForAdmins() => "a secret";
 
     /// <summary>Has no attribute about logins, as somebody could forget it.</summary>
