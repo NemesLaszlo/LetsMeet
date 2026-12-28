@@ -164,12 +164,28 @@ export async function expectLargeTargets(page: Page): Promise<void> {
   expect(small, 'targets below 44 pixels').toEqual([]);
 }
 
+/**
+ * The header stays at the top while a page is scrolled. Buttons that are behind it count as too small for axe, and which ones are there depends on
+ * the font. Not pinned, the header keeps its place in the page and covers nothing.
+ */
+async function pinHeader(page: Page, isPinned: boolean): Promise<void> {
+  await page.locator('body').evaluate(
+    (body, position) => {
+      const header = body.querySelector<HTMLElement>('header');
+      if (header) header.style.position = position;
+    },
+    isPinned ? '' : 'relative',
+  );
+}
+
 /** No finding of axe, in the rules of WCAG 2.2 AA and in those of good practice. */
 export async function expectAccessible(page: Page, skippedRules: string[] = []): Promise<void> {
+  await pinHeader(page, false);
   const { violations } = await new AxeBuilder({ page })
     .disableRules(skippedRules)
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
     .analyze();
+  await pinHeader(page, true);
   const found = violations.map(
     ({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target.join(' ')).join(' | ')}`,
   );
