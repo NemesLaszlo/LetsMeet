@@ -5,6 +5,7 @@ import {
   expectAccessible,
   expectLargeTargets,
   expectNoSidewaysScroll,
+  expectRoomForWiderText,
   inBothThemes,
   open,
   ready,
@@ -52,6 +53,7 @@ inBothThemes(() => {
     // Menus open at the end of the document, outside of every landmark. That is a rule of good practice, not of WCAG.
     await expectAccessible(page, ['region']);
     await shoot(page, 'menu');
+    await expectRoomForWiderText(page);
   });
 
   test('the line for a lost connection', async ({ page, context }) => {

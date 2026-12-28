@@ -5,6 +5,7 @@ import {
   expectAccessible,
   expectLargeTargets,
   expectNoSidewaysScroll,
+  expectRoomForWiderText,
   inBothThemes,
   open,
   ready,
@@ -90,6 +91,7 @@ inBothThemes(() => {
     await expectNoSidewaysScroll(page);
     await expectAccessible(page, outside);
     await shoot(page, 'activities-calendar');
+    await expectRoomForWiderText(page);
     await page.getByRole('button', { name: /^10 / }).click();
     await expect(page).toHaveURL(/from=\d{4}-\d{2}-10$/);
     await expect(page.getByRole('article').first()).toBeVisible();

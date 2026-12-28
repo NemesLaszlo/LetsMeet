@@ -52,16 +52,20 @@ export function demoMembers(): DemoMember[] {
   return [...members, ...guests];
 }
 
-/** Bob has more than one photo. */
+/** Jane has as many as there can be. */
+const photoCounts: Record<string, number> = { bob: 3, jane: 12 };
+
 function photosOf(userName: string, mainPhotoId: string): PhotoDto[] {
-  const ids =
-    userName === 'bob' ? [mainPhotoId, 'photo-2-of-bob', 'photo-3-of-bob'] : [mainPhotoId];
-  return ids.map((id, index) => ({
+  const others = Array.from(
+    { length: (photoCounts[userName] ?? 1) - 1 },
+    (_, index) => `photo-${index + 2}-of-${userName}`,
+  );
+  return [mainPhotoId, ...others].map((id, index) => ({
     id,
     isMain: index === 0,
     width: 640,
     height: 640,
-    createdAt: `2026-1${2 - index}-05T10:00:00Z`,
+    createdAt: `2026-11-${String(20 - index).padStart(2, '0')}T10:00:00Z`,
   }));
 }
 

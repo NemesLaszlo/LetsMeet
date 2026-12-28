@@ -9,18 +9,21 @@ interface Props {
   description?: ReactNode;
   /** A picture above the heading. */
   banner?: ReactNode;
+  /** A picture next to the heading. */
+  picture?: ReactNode;
   /** The main action of the page, next to the heading. */
   actions?: ReactNode;
   children: ReactNode;
 }
 
 /** The frame of every page: one heading, which is there in every state, and the content. */
-export function Page({ title, description, banner, actions, children }: Props) {
+export function Page({ title, description, banner, picture, actions, children }: Props) {
   useDocumentTitle(title);
   return (
     <>
       {banner}
       <Group className={classes.head} justify="space-between" gap="sm">
+        {picture}
         <div className={classes.texts}>
           <Title order={1} tabIndex={-1}>
             {title}

@@ -49,10 +49,15 @@ export function collectErrors(page: Page): string[] {
   return errors;
 }
 
-/** Waits until the page shows its heading and its data, and until short animations are over. */
+/** Waits until the page shows its heading, its data and the pictures in view, and until short animations are over. */
 export async function ready(page: Page, heading: string): Promise<void> {
   await expect(page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible();
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+  await page.waitForFunction(() =>
+    [...document.images].every(
+      (image) => image.complete || image.getBoundingClientRect().top > innerHeight,
+    ),
+  );
   await page.waitForTimeout(300);
 }
 
@@ -62,6 +67,51 @@ export async function expectNoSidewaysScroll(page: Page): Promise<void> {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(tooWide, 'pixels that are wider than the screen').toBe(0);
+}
+
+/**
+ * The system font of another computer can have wider letters, and people can set more space between them. The pages have to hold with the
+ * spacing that WCAG names for it (1.4.12): nothing gets wider than the screen, and no text is cut off. Leaves the page that way, so it comes
+ * last.
+ */
+export async function expectRoomForWiderText(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    // Not a <style> element, so that it works with every Content-Security-Policy.
+    const wider = new CSSStyleSheet();
+    wider.replaceSync('* { letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }');
+    document.adoptedStyleSheets.push(wider);
+  });
+  await expectNoSidewaysScroll(page);
+  const cutOff = () =>
+    page.evaluate(() => {
+      const found = new Set<string>();
+      const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      while (texts.nextNode()) {
+        const parent = texts.currentNode.parentElement!;
+        if (!texts.currentNode.textContent?.trim() || !parent.checkVisibility()) continue;
+        range.selectNodeContents(texts.currentNode);
+        const text = range.getBoundingClientRect();
+        // Everything around it that hides what does not fit, and every button, which a text must not leave.
+        for (let box: HTMLElement | null = parent; box; box = box.parentElement) {
+          const { overflowX, textOverflow, position } = getComputedStyle(box);
+          const { left, right, width } = box.getBoundingClientRect();
+          // Hidden on purpose, for screen readers only.
+          if (width <= 1 || textOverflow === 'ellipsis' || overflowX === 'auto') break;
+          const holds =
+            ['hidden', 'clip'].includes(overflowX) || box.matches('button, a.mantine-Button-root');
+          if (holds && (text.right > right + 1 || text.left < left - 1)) {
+            found.add(
+              `"${texts.currentNode.textContent.trim()}" in ${box.localName}.${box.className}`,
+            );
+          }
+          if (position === 'fixed') break;
+        }
+      }
+      return [...found];
+    });
+  // A slow computer may still be at the layout of the last change.
+  await expect.poll(cutOff, 'texts that are cut off').toEqual([]);
 }
 
 /**
@@ -150,7 +200,7 @@ export interface CheckedPage {
 
 /**
  * What every page has to pass, in both themes and at every size: its heading, no error in the console, nothing wider than the screen, large
- * targets, and no finding of axe. It also takes the pictures.
+ * targets, no finding of axe, and room for wider text. It also takes the pictures.
  */
 export function checkPages(pages: CheckedPage[]): void {
   inBothThemes(() => {
@@ -164,6 +214,7 @@ export function checkPages(pages: CheckedPage[]): void {
         await expectNoSidewaysScroll(page);
         await expectLargeTargets(page);
         await expectAccessible(page);
+        await expectRoomForWiderText(page);
         expect(errors).toEqual([]);
       });
     }

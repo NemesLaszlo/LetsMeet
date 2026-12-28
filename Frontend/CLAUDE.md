@@ -68,7 +68,8 @@ who needs a change there, or a new shared part, asks for it instead of making it
    scenario gives the person this permission instead of the usual one. Then correct its line in the
    `pages.test.tsx` of the feature when the title is no longer the one of the empty page.
 5. Give it a line in `checkPages([...])` in the browser tests of the feature. This checks the heading, errors in the console, sideways
-   scrolling, targets of 44 pixels and axe, in light and dark at four sizes.
+   scrolling, targets of 44 pixels, axe, and that no text is cut off when its letters stand wider apart, in light and dark at four sizes.
+   For a dialog or a menu, call the same checks from `e2e/support.ts` while it is open.
 6. Look at the pictures, light and dark. The tests do not see that something is ugly.
 
 ## Add an area of data
@@ -107,7 +108,7 @@ Hiding something is only for the eyes. The server refuses everybody without the 
 
 | Part | Use |
 | --- | --- |
-| `<Page title description banner actions>` | the frame of every page, with its one `<h1>` and the title of the tab |
+| `<Page title description banner picture actions>` | the frame of every page, with its one `<h1>` and the title of the tab |
 | `<Form form send submitLabel>` | every form, with `useForm` of Mantine. Errors of the server land at their fields, the others above the button. `fieldOfCode` names the field of a code such as `UserNameTaken` |
 | `<PasswordField>` | every field for a password, instead of `PasswordInput` of Mantine |
 | `form/rules.ts` | `required`, `optional`, `maxLength`, `email`, `newUserName`, `newPassword`, put together with `rules(…)` |
@@ -143,6 +144,7 @@ Hiding something is only for the eyes. The server refuses everybody without the 
 - **Every item of a list that can be pressed is a component of its own** with its own `useAction`.
 - **The focus never gets lost.** Use `aria-disabled` instead of `disabled` on a button that was just pressed. When an item is removed from a list,
   move the focus to its neighbor or to the heading.
+- **A file cannot be sent in a unit test**, because Vitest cannot read the files of jsdom. Send it in a browser test, as `e2e/members.spec.ts` does.
 - `crypto.randomUUID` is missing without HTTPS. Use `crypto.getRandomValues` for ids that the browser makes.
 - Errors are `AppError`. Its `message` can be shown as it is. Do not write `catch` blocks with texts of their own.
 

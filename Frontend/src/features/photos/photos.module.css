@@ -1,0 +1,97 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  border-radius: var(--mantine-radius-md);
+}
+
+.picture,
+.missing {
+  display: block;
+  width: 100%;
+  border-radius: var(--mantine-radius-md);
+  aspect-ratio: 1;
+  background: var(--mantine-color-default-hover);
+}
+
+.missing {
+  display: grid;
+  color: var(--mantine-color-dimmed);
+  place-items: center;
+}
+
+.mark {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 0.5rem;
+}
+
+/* On a low screen the whole square stays in view together with its buttons. */
+.large {
+  width: min(100%, 90dvh - 15rem);
+  min-width: 12rem;
+  margin-inline: auto;
+}
+
+.steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 1rem;
+  border: 1px dashed var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+
+  &[data-over] {
+    border-color: var(--mantine-color-anchor);
+    background: var(--mantine-color-default-hover);
+  }
+}
+
+.cropper {
+  position: relative;
+  height: min(22rem, 100dvh - 20rem);
+  min-height: 12rem;
+  overflow: hidden;
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-dark-8);
+
+  & :focus-visible {
+    outline: 2px solid var(--mantine-color-anchor);
+    outline-offset: -2px;
+  }
+}
+
+/* As large for a finger as every button, without looking so. */
+.zoomThumb::before {
+  position: absolute;
+  inset: -0.75rem;
+  content: '';
+}
+
+.zoom {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+}

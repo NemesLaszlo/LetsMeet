@@ -4,6 +4,7 @@ import {
   expectAccessible,
   expectLargeTargets,
   expectNoSidewaysScroll,
+  expectRoomForWiderText,
   inBothThemes,
   open,
   ready,
@@ -36,6 +37,7 @@ inBothThemes(() => {
     await expectLargeTargets(page);
     await expectAccessible(page, outside);
     await shoot(page, 'confirm');
+    await expectRoomForWiderText(page);
     await page.keyboard.press('Escape');
     await expect(page.getByText('Answer: no')).toBeVisible();
     await expect(ask).toBeFocused();
@@ -51,6 +53,7 @@ inBothThemes(() => {
     await expectLargeTargets(page);
     await expectAccessible(page, outside);
     await shoot(page, 'dialog');
+    await expectRoomForWiderText(page);
   });
 
   test('messages', async ({ page }) => {
@@ -61,6 +64,7 @@ inBothThemes(() => {
     await expectLargeTargets(page);
     await expectAccessible(page, outside);
     await shoot(page, 'messages');
+    await expectRoomForWiderText(page);
   });
 
   test('a form with mistakes, and the date and time', async ({ page }) => {
@@ -85,6 +89,7 @@ inBothThemes(() => {
     await expectNoSidewaysScroll(page);
     await expectAccessible(page, outside);
     await shoot(page, 'time');
+    await expectRoomForWiderText(page);
     await page.getByRole('button', { name: '07', exact: true }).first().click();
     await page.getByRole('button', { name: '30', exact: true }).last().click();
     await page.getByRole('button', { name: 'PM', exact: true }).click();
@@ -110,6 +115,7 @@ inBothThemes(() => {
     await expectNoSidewaysScroll(page);
     await expectAccessible(page, outside);
     await shoot(page, 'report-dialog');
+    await expectRoomForWiderText(page);
     await dialog.getByText('Something else').click();
     await dialog.getByRole('button', { name: 'Send report' }).click();
     await expect(page.getByText('Thank you. A moderator will look at it.')).toBeVisible();

@@ -37,13 +37,14 @@ describe('Form', () => {
     expect(send).toHaveBeenCalledTimes(2);
   });
 
-  it('announces the same refusal again', async () => {
-    const send = () => Promise.reject(new AppError('conflict'));
+  it('sends again after a refusal, and announces the same one again', async () => {
+    const send = vi.fn(() => Promise.reject(new AppError('conflict')));
     const { user } = show(<Example send={send} />);
     await user.click(screen.getByRole('button', { name: 'Save' }));
     const first = await screen.findByRole('alert');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(screen.getByRole('alert')).not.toBe(first));
+    expect(send).toHaveBeenCalledTimes(2);
   });
 
   it('puts no star at a label, and never lets the browser check the fields', () => {

@@ -7,6 +7,7 @@ import { userRoutes } from '../features/admin/users/routes';
 import { commentRoutes } from '../features/comments/routes';
 import { memberRoutes } from '../features/members/routes';
 import { moderationRoutes } from '../features/moderation/routes';
+import { photoRoutes } from '../features/photos/routes';
 import { startPage } from '../shared/brand';
 import { paths } from '../shared/paths';
 import { AccountLayout } from './account-layout';
@@ -37,7 +38,7 @@ export const routes: RouteObject[] = [
             children: inFrame([
               { path: '/', element: <Navigate replace to={startPage} /> },
               ...activityRoutes(commentRoutes),
-              ...memberRoutes,
+              ...memberRoutes(photoRoutes),
               ...ownAccountRoutes,
               {
                 element: <RequirePermission permission="Moderator" />,
