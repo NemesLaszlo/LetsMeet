@@ -1,8 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw/http';
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { refuse } from '../mocks/answers';
-import { show } from '../mocks/render';
+import { activityId } from '../mocks/demo/activities';
+import { openApp, show } from '../mocks/render';
 import { mockServer } from '../mocks/test-setup';
 import { ReportButton } from './report-dialog';
 
@@ -59,4 +60,58 @@ it('stays open with the text when the server refuses', async () => {
   await user.click(dialog.getByRole('button', { name: 'Send report' }));
   expect(await dialog.findByRole('alert')).toHaveTextContent('You have sent many reports today.');
   expect(dialog.getByRole('textbox')).toHaveValue('My text');
+});
+
+describe('while it is being sent', () => {
+  /** The server answers when the returned function is called. */
+  function hold(answer: () => Response) {
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    mockServer.use(http.post('*/api/reports', () => held.then(answer)));
+    return release;
+  }
+  const stored = () => HttpResponse.json({ id: '9' }, { status: 201 });
+  const refused = () => refuse(429, 'TooManyReports', 'Try again tomorrow.');
+
+  const press = (name: string) => (dialog: HTMLElement) =>
+    within(dialog).getByRole('button', { name }).click();
+  const escape = (dialog: HTMLElement) =>
+    void dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+  it.each([
+    ['Escape', escape],
+    ['the cross', press('Close')],
+    ['Cancel', press('Cancel')],
+  ])('%s right after the click does not close it, so the refusal is seen', async (_, close) => {
+    const { user, dialog } = await openDialog();
+    const release = hold(refused);
+    await user.click(dialog.getByRole('radio', { name: 'Spam or advertising' }));
+    // Both in one task, so that nothing can render in between.
+    act(() => {
+      press('Send report')(screen.getByRole('dialog'));
+      close(screen.getByRole('dialog'));
+    });
+    // Longer than the dialog needs to disappear.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    release();
+    expect(await dialog.findByRole('alert')).toHaveTextContent('Try again tomorrow.');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it.each([
+    ['thanks', stored, 'Thank you. A moderator will look at it.'],
+    ['a refusal', refused, 'Try again tomorrow.'],
+  ])('says %s also when somebody has left the page', async (_, answer, text) => {
+    const { user, router } = openApp(`/activities/${activityId(3)}`, { user: 'zoe' });
+    const release = hold(answer);
+    await user.click(await screen.findByRole('button', { name: /^Report “Museum night”/ }));
+    await user.click(await screen.findByRole('radio', { name: 'Spam or advertising' }));
+    await user.click(screen.getByRole('button', { name: 'Send report' }));
+    await act(() => router.navigate('/activities'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    release();
+    expect(await screen.findByText(text)).toBeInTheDocument();
+  });
 });

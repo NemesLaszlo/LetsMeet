@@ -61,6 +61,9 @@ export function Parts() {
               <Button variant="subtle">Show more</Button>
               <Button color="red">Delete</Button>
               <Button disabled>Not now</Button>
+              <Button component="a" href="/activities" variant="default">
+                Link as a button
+              </Button>
               <Anchor>A link</Anchor>
             </Group>
             <Group>

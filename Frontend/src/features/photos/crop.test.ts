@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { largestZoom, mistakeInFile, squareOf } from './crop';
+import { largestZoom, squareOf } from './crop';
 
 const picture = { width: 1200, height: 800 };
 
@@ -37,13 +37,4 @@ it('lets nobody come closer than the smallest square', () => {
   expect(largestZoom({ width: 8000, height: 6000 })).toBe(5);
   expect(largestZoom({ width: 200, height: 900 })).toBe(1);
   expect(largestZoom({ width: 100, height: 100 })).toBe(1);
-});
-
-it('says what is wrong with a file', () => {
-  const file = (type: string, size: number) => new File([new Uint8Array(size)], 'x', { type });
-  expect(mistakeInFile(file('image/heic', 1), 5)).toBe('Choose a JPEG, PNG or WebP picture.');
-  expect(mistakeInFile(file('image/png', 3 * 1024 * 1024), 2.5 * 1024 * 1024)).toBe(
-    'This picture is too large. It can have up to 2 MB.',
-  );
-  expect(mistakeInFile(file('image/webp', 5), 5)).toBeNull();
 });

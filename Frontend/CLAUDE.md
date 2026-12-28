@@ -68,7 +68,7 @@ who needs a change there, or a new shared part, asks for it instead of making it
    scenario gives the person this permission instead of the usual one. Then correct its line in the
    `pages.test.tsx` of the feature when the title is no longer the one of the empty page.
 5. Give it a line in `checkPages([...])` in the browser tests of the feature. This checks the heading, errors in the console, sideways
-   scrolling, targets of 44 pixels, axe, and that no text is cut off when its letters stand wider apart, in light and dark at four sizes.
+   scrolling, targets of 44 pixels, axe, and that no text is cut off in a wide font with its letters further apart, in light and dark at four sizes.
    For a dialog or a menu, call the same checks from `e2e/support.ts` while it is open.
 6. Look at the pictures, light and dark. The tests do not see that something is ugly.
 
@@ -109,14 +109,14 @@ Hiding something is only for the eyes. The server refuses everybody without the 
 | Part | Use |
 | --- | --- |
 | `<Page title description banner picture actions>` | the frame of every page, with its one `<h1>` and the title of the tab |
-| `<Form form send submitLabel>` | every form, with `useForm` of Mantine. Errors of the server land at their fields, the others above the button. `fieldOfCode` names the field of a code such as `UserNameTaken` |
+| `<Form form send submitLabel>` | every form, with `useForm` of Mantine. Errors of the server land at their fields, the others above the button. `fieldOfCode` names the field of a code such as `UserNameTaken`. In a dialog, `onCancel` gives it the button "Cancel" |
 | `<PasswordField>` | every field for a password, instead of `PasswordInput` of Mantine |
 | `form/rules.ts` | `required`, `optional`, `maxLength`, `email`, `newUserName`, `newPassword`, put together with `rules(…)` |
 | `useAction(action)` | a click that asks the server, such as "Join": ignores more clicks while it runs, shows what failed |
 | `useSwitch(isOn, change)` | something that is on or off for the person, such as going there: changes at once, and back when the server refuses |
 | `useNow()` | the present moment, which moves on while the page is open |
 | `confirm({ title, text, confirm, danger })` | asks before something is lost; resolves to `true` or `false` |
-| `<Dialog title opened onClose>` | a dialog with a form; it fills the screen of a phone |
+| `<Dialog title opened onClose>` | a dialog with a form; it fills the screen of a phone. Nobody can close it while its `<Form>` is being sent |
 | `toasts.done(text)`, `toasts.failed(error)` | a short message. A success disappears, an error stays until it is closed |
 | `<QueryView>`, `<StatePanel>`, `<ErrorPanel>` | the states of a page |
 | `shownData(query)` | the data for what is outside of `<QueryView>`, such as the title: nothing once the server says that it is gone |
@@ -153,11 +153,17 @@ Hiding something is only for the eyes. The server refuses everybody without the 
 - Gray surfaces. Navy for the main action and links, teal for small marks. The gradient is in the logo and in the line under the header only.
 - Colors come from the variables of Mantine and `--app-page`, `--app-line`, `--app-accent`, never as a value in a component. Teal under
   white text has too little contrast. `theme.test.ts` checks the text colors.
-- Sizes come from the theme: fields and buttons are 44 pixels high at every size.
+- Sizes come from the theme: fields and buttons are 44 pixels high at every size. A button with a long text gets a second line.
 - CSS modules, starting at 360 pixels and growing with `@media (min-width: $sm)`; `$md` and `$lg` are the next two sizes.
 - Nothing is fixed to the bottom of the screen, and nothing needs hovering.
 - No controls of the browser and no stars at labels. A field that may stay empty says "(optional)".
 - American spelling. Say what happened and what to do next. Pictures of people are drawn, never photos.
+
+## Photos
+
+`photos/prepare.ts` runs before the part is chosen. It makes a picture with more than 2560 pixels on a side, or with too many bytes, smaller and
+upright, so `cropX`, `cropY` and `cropSize` always belong to the file that is sent. A small picture goes up unchanged with its orientation, and
+the numbers are those of the upright picture.
 
 ## Until the contract is complete
 

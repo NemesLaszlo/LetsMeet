@@ -72,7 +72,15 @@ export const theme = createTheme({
     ActionIcon: ActionIcon.extend({
       defaultProps: { size: 'xl', variant: 'subtle', color: 'gray' },
     }),
-    Button: Button.extend({ defaultProps: { size: 'md' }, vars: () => touchHeight }),
+    Button: Button.extend({
+      defaultProps: { size: 'md' },
+      vars: () => touchHeight,
+      classNames: {
+        root: classes.button,
+        inner: classes.buttonInner,
+        label: classes.buttonLabel,
+      },
+    }),
     CloseButton: CloseButton.extend({ defaultProps: { size: 'xl', iconSize: 20 } }),
     // A star at a label explains nothing. A field that may stay empty says so in its label.
     InputWrapper: Input.Wrapper.extend({ defaultProps: { withAsterisk: false, size: 'md' } }),

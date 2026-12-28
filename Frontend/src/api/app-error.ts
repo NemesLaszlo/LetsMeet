@@ -21,6 +21,14 @@ const texts: Record<ErrorKind, string> = {
   unexpected: 'Something went wrong. Try again.',
 };
 
+/**
+ * Errors inside the server that need a text of their own, by the code. Every other refusal brings its text along, and every other error inside
+ * the server gets the general one.
+ */
+const textsByCode = new Map([
+  ['FileStoreUnavailable', 'Photos cannot be reached right now. Try again in a few minutes.'],
+]);
+
 interface Details {
   message?: string | null;
   /** The code of the server, for example `ActivityStarted`. */
@@ -56,13 +64,16 @@ export function toAppError(error: unknown): AppError {
 
 /** Reads a refused answer. The body is `{ requestId, error, message, details }`, or anything when a proxy wrote it. */
 export function errorFromAnswer(status: number, body: unknown): AppError {
-  const kind = kindOf(status);
-  if (!isRecord(body)) return new AppError(kind);
+  if (!isRecord(body)) return new AppError(kindOf(status));
+  const code = textOf(body.error);
+  const ownText = textsByCode.get(code ?? '');
+  // Such an answer has the status of a server that is away, but this one has answered.
+  const kind = ownText ? 'server' : kindOf(status);
   // A text about an error inside the server helps nobody who uses the page.
   const internal = kind === 'server' || kind === 'offline';
   return new AppError(kind, {
-    message: internal ? null : textOf(body.message),
-    code: textOf(body.error),
+    message: internal ? ownText : textOf(body.message),
+    code,
     fields: fieldsOf(body.details),
     requestId: textOf(body.requestId),
   });

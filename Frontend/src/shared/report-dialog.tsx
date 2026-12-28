@@ -31,7 +31,7 @@ interface DialogProps extends Reported {
 export function ReportDialog({ opened, onClose, name, ...reported }: DialogProps) {
   return (
     <Dialog title={`Report ${name}`} opened={opened} onClose={onClose}>
-      <ReportForm {...reported} onSent={onClose} />
+      <ReportForm {...reported} onClose={onClose} />
     </Dialog>
   );
 }
@@ -55,7 +55,7 @@ export function ReportButton(reported: Reported) {
   );
 }
 
-function ReportForm({ kind, targetId, onSent }: Omit<Reported, 'name'> & { onSent: () => void }) {
+function ReportForm({ kind, targetId, onClose }: Omit<DialogProps, 'name' | 'opened'>) {
   const client = useQueryClient();
   const form = useForm({
     initialValues: { reason: '', text: '' },
@@ -68,17 +68,13 @@ function ReportForm({ kind, targetId, onSent }: Omit<Reported, 'name'> & { onSen
     <Form
       form={form}
       submitLabel="Send report"
-      actions={
-        <Button variant="default" onClick={onSent}>
-          Cancel
-        </Button>
-      }
+      onCancel={onClose}
       send={async ({ reason, text }) => {
         await reportsCreate({
           body: { kind, targetId, reason: reason as ReportReason, text: text.trim() || null },
         });
         toasts.done('Thank you. A moderator will look at it.');
-        onSent();
+        onClose();
         // Moderators report things too, and see the count in their menu.
         await reload(client, 'moderationGetSummary');
       }}

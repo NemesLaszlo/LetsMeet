@@ -37,6 +37,16 @@ it('keeps texts about the inside of the server away, but not the request number'
   expect(error.requestId).toBe('R-2');
 });
 
+it('says what is wrong when only the photos cannot be reached', () => {
+  const answer = { requestId: 'R-3', error: 'FileStoreUnavailable', message: 'The store is away.' };
+  expect(errorFromAnswer(503, answer)).toMatchObject({
+    kind: 'server',
+    message: 'Photos cannot be reached right now. Try again in a few minutes.',
+    code: 'FileStoreUnavailable',
+    requestId: 'R-3',
+  });
+});
+
 it('reads an answer that a proxy wrote', () => {
   expect(errorFromAnswer(502, '<html>').message).toContain('cannot be reached');
 });

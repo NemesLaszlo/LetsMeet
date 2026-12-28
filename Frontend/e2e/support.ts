@@ -53,12 +53,20 @@ export function collectErrors(page: Page): string[] {
 export async function ready(page: Page, heading: string): Promise<void> {
   await expect(page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible();
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+  await picturesLoaded(page);
+  await page.waitForTimeout(300);
+}
+
+/** Pictures below the screen load only when somebody scrolls to them. */
+async function picturesLoaded(page: Page): Promise<void> {
   await page.waitForFunction(() =>
     [...document.images].every(
-      (image) => image.complete || image.getBoundingClientRect().top > innerHeight,
+      (image) =>
+        image.complete ||
+        !image.checkVisibility() ||
+        image.getBoundingClientRect().top > innerHeight,
     ),
   );
-  await page.waitForTimeout(300);
 }
 
 /** Nothing may be wider than the screen. */
@@ -78,7 +86,12 @@ export async function expectRoomForWiderText(page: Page): Promise<void> {
   await page.evaluate(() => {
     // Not a <style> element, so that it works with every Content-Security-Policy.
     const wider = new CSSStyleSheet();
-    wider.replaceSync('* { letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }');
+    // The font of Windows is narrow. On another computer it can be as wide as these two.
+    wider.replaceSync(`* {
+      font-family: 'DejaVu Sans', Verdana, sans-serif !important;
+      letter-spacing: 0.12em !important;
+      word-spacing: 0.16em !important;
+    }`);
     document.adoptedStyleSheets.push(wider);
   });
   await expectNoSidewaysScroll(page);
@@ -164,6 +177,7 @@ export async function shoot(
   const folder = process.env.SCREENSHOTS;
   if (!folder) return;
   if (whole) await showEverything(page);
+  await picturesLoaded(page);
   const { project } = test.info();
   const theme = test.info().titlePath.includes('dark') ? 'dark' : 'light';
   await (part ?? page).screenshot({

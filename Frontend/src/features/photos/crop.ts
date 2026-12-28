@@ -31,14 +31,3 @@ export function squareOf(area: { x: number; y: number; width: number }, picture:
 function between(least: number, value: number, most: number): number {
   return Math.min(most, Math.max(least, value));
 }
-
-/** What is wrong with a file before it is opened. Null: nothing. */
-export function mistakeInFile({ type, size }: File, mostBytes: number): string | null {
-  if (!pictureTypes.includes(type)) return 'Choose a JPEG, PNG or WebP picture.';
-  if (size > mostBytes) {
-    return `This picture is too large. It can have up to ${Math.floor(mostBytes / 1024 / 1024)} MB.`;
-  }
-  return null;
-}
-
-export const pictureTypes = ['image/jpeg', 'image/png', 'image/webp'];

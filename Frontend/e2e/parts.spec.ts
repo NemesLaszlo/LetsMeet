@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, test } from '@playwright/test';
 import {
   checkPages,
   expectAccessible,
@@ -16,6 +16,17 @@ const heading = 'Shared parts';
 /** What Mantine opens at the end of the document is outside of every landmark. That is a rule of good practice, not of WCAG. */
 const outside = ['region'];
 
+/** A click and the Escape key in one task, sooner than anything can render. */
+function clickAndEscape(button: Locator, order: 'click first' | 'Escape first' = 'click first') {
+  return button.evaluate((one: HTMLElement, order) => {
+    const steps = [
+      () => one.click(),
+      () => one.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+    ];
+    for (const step of order === 'click first' ? steps : steps.reverse()) step();
+  }, order);
+}
+
 checkPages([{ name: 'parts', path, heading, scenario: { user: 'ava' } }]);
 
 inBothThemes(() => {
@@ -26,6 +37,33 @@ inBothThemes(() => {
 
   test('all of them, as a picture', async ({ page }) => {
     await shoot(page, 'parts-all', { whole: true });
+  });
+
+  test('the text of a button is in its middle, and it can have two lines', async ({ page }) => {
+    // One is a button and one is a link, which browsers lay out differently.
+    for (const button of [
+      page.getByRole('button', { name: 'Show more' }),
+      page.getByRole('link', { name: 'Link as a button' }),
+    ]) {
+      const heights: number[] = [];
+      for (const width of ['auto', '6rem']) {
+        const { height, above, below } = await button.evaluate((one, width) => {
+          one.style.width = width;
+          const text = document.createRange();
+          text.selectNodeContents(one.querySelector('.mantine-Button-label')!);
+          const [inside, around] = [text.getBoundingClientRect(), one.getBoundingClientRect()];
+          return {
+            height: around.height,
+            above: inside.top - around.top,
+            below: around.bottom - inside.bottom,
+          };
+        }, width);
+        expect(Math.abs(above - below)).toBeLessThan(2);
+        heights.push(height);
+      }
+      expect(heights[0]).toBe(44);
+      expect(heights[1]).toBeGreaterThan(50);
+    }
   });
 
   test('a question before something is deleted', async ({ page }) => {
@@ -42,8 +80,12 @@ inBothThemes(() => {
     await expect(page.getByText('Answer: no')).toBeVisible();
     await expect(ask).toBeFocused();
     await ask.click();
-    await dialog.getByRole('button', { name: 'Delete activity' }).click();
+    // The first answer counts.
+    await clickAndEscape(dialog.getByRole('button', { name: 'Delete activity' }));
     await expect(page.getByText('Answer: yes')).toBeVisible();
+    await ask.click();
+    await clickAndEscape(dialog.getByRole('button', { name: 'Delete activity' }), 'Escape first');
+    await expect(page.getByText('Answer: no')).toBeVisible();
   });
 
   test('a dialog', async ({ page }) => {
@@ -117,7 +159,13 @@ inBothThemes(() => {
     await shoot(page, 'report-dialog');
     await expectRoomForWiderText(page);
     await dialog.getByText('Something else').click();
-    await dialog.getByRole('button', { name: 'Send report' }).click();
+    await page.route('**/api/reports', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await route.fallback();
+    });
+    await clickAndEscape(dialog.getByRole('button', { name: 'Send report' }));
+    await page.waitForTimeout(500);
+    await expect(dialog).toBeVisible();
     await expect(page.getByText('Thank you. A moderator will look at it.')).toBeVisible();
   });
 

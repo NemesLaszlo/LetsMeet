@@ -1,10 +1,12 @@
-import { Alert, Group, Stack, VisuallyHidden } from '@mantine/core';
+import { Alert, Button, Group, Stack, VisuallyHidden } from '@mantine/core';
 import type { UseFormReturnType } from '@mantine/form';
 import { useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, type SubmitEvent, useEffect, useRef, useState } from 'react';
 import { type AppError, toAppError } from '../../api/app-error';
+import { useDialogLock } from '../dialog-lock';
 import { endSession } from '../session/session';
 import { ErrorText } from '../states/error-text';
+import { toasts } from '../toasts';
 import { SubmitButton } from './submit-button';
 
 interface Props<Values, Sent> {
@@ -16,20 +18,23 @@ interface Props<Values, Sent> {
   fieldOfCode?: Record<string, string>;
   /** For deleting. */
   danger?: boolean;
-  /** Other buttons, for example "Cancel". */
+  /** Shows the button "Cancel", for a form in a dialog. It does nothing while the form is being sent. */
+  onCancel?: () => void;
+  /** What else belongs beside the button, for example a link that leads back. */
   actions?: ReactNode;
   children: ReactNode;
 }
 
 /**
  * Every form of the application. It never uses the messages of the browser, sends only once at a time, moves the focus to the first wrong
- * field, and keeps what was typed when the server refuses it.
+ * field, and keeps what was typed when the server refuses it. When somebody has left the page before that, the refusal is a message.
  */
 export function Form<Values, Sent>(props: Props<Values, Sent>) {
-  const { form, send, submitLabel, fieldOfCode = {}, danger, actions, children } = props;
+  const { form, send, submitLabel, fieldOfCode = {}, danger, onCancel, actions, children } = props;
   const client = useQueryClient();
   const element = useRef<HTMLFormElement>(null);
   const running = useRef(false);
+  useDialogLock(running);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<AppError | null>(null);
   /** Counts the refused attempts. A new number moves the focus again, and makes a screen reader read the same text again. */
@@ -55,6 +60,7 @@ export function Form<Values, Sent>(props: Props<Values, Sent>) {
     } catch (thrown) {
       const error = toAppError(thrown);
       if (error.kind === 'unauthorized') endSession(client);
+      else if (!element.current) toasts.failed(error);
       const field = fieldOf(error);
       form.setErrors(field ? { [field]: error.message } : error.fields);
       setFailure(error);
@@ -75,6 +81,7 @@ export function Form<Values, Sent>(props: Props<Values, Sent>) {
     if (!running.current) form.onSubmit(sendValues, showMistakes)(event);
   }
 
+  const hasMore = Boolean(actions ?? onCancel);
   return (
     // The one form of the application.
     // eslint-disable-next-line no-restricted-syntax
@@ -92,8 +99,19 @@ export function Form<Values, Sent>(props: Props<Values, Sent>) {
               <ErrorText error={failure} />
             </Alert>
           ))}
-        <Group justify={actions ? 'flex-end' : undefined} grow={!actions}>
+        <Group justify={hasMore ? 'flex-end' : undefined} grow={!hasMore}>
           {actions}
+          {onCancel && (
+            <Button
+              variant="default"
+              onClick={() => {
+                if (!running.current) onCancel();
+              }}
+              aria-disabled={busy}
+            >
+              Cancel
+            </Button>
+          )}
           <SubmitButton busy={busy} color={danger ? 'red' : undefined}>
             {submitLabel}
           </SubmitButton>

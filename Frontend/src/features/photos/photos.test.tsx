@@ -1,8 +1,9 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AppError } from '../../api/app-error';
 import { photosDelete } from '../../api/generated';
 import { people } from '../../mocks/people';
+import { openPictures } from '../../mocks/pictures';
 import { openApp } from '../../mocks/render';
 
 /**
@@ -20,24 +21,17 @@ const page = (userName: string) =>
 const thumbs = () => screen.findAllByRole('button', { name: /^Photo \d+ of / });
 const png = (name = 'me.png') => new File(['picture'], name, { type: 'image/png' });
 
-beforeEach(() => {
-  // jsdom has no addresses for files.
-  URL.createObjectURL = vi.fn(() => 'blob:picture');
-  URL.revokeObjectURL = vi.fn();
-});
-
-/** jsdom loads no pictures, so the test says how large it is. */
-async function pick(user: ReturnType<typeof openApp>['user'], width: number, height: number) {
+async function pick(user: ReturnType<typeof openApp>['user'], width = 1200, height = 800) {
+  openPictures(width, height);
   await screen.findByRole('button', { name: 'Add a photo' });
   await user.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, png());
+}
+
+/** jsdom does not load what the dialog shows either. */
+async function pickAndCrop(user: ReturnType<typeof openApp>['user']) {
+  await pick(user);
   await screen.findByRole('dialog', { name: 'Choose the part to show' });
   const image = document.querySelector<HTMLImageElement>('img[src="blob:picture"]')!;
-  Object.defineProperties(image, {
-    naturalWidth: { value: width },
-    naturalHeight: { value: height },
-    offsetWidth: { value: 300 },
-    offsetHeight: { value: (300 * height) / width },
-  });
   act(() => void fireEvent.load(image));
 }
 
@@ -98,7 +92,7 @@ describe('adding a photo', () => {
   it('sends the file, and closes', async () => {
     upload.mockResolvedValue(undefined);
     const { user } = openApp(page('bob'), { user: 'bob' });
-    await pick(user, 1200, 800);
+    await pickAndCrop(user);
     await user.click(screen.getByRole('button', { name: 'Add photo' }));
     expect(await screen.findByText('Your photo is added.')).toBeInTheDocument();
     expect(upload.mock.lastCall![0].body.file).toHaveProperty('name', 'me.png');
@@ -107,10 +101,10 @@ describe('adding a photo', () => {
   });
 
   it('keeps the picture when the server refuses it, so that nobody has to choose again', async () => {
-    const message = 'A picture can have up to 16 million pixels.';
-    upload.mockRejectedValue(new AppError('invalid', { message, code: 'PhotoTooManyPixels' }));
+    const message = 'This picture cannot be read.';
+    upload.mockRejectedValue(new AppError('invalid', { message, code: 'PhotoNotAPicture' }));
     const { user } = openApp(page('bob'), { user: 'bob' });
-    await pick(user, 9000, 6000);
+    await pickAndCrop(user);
     await user.click(screen.getByRole('button', { name: 'Add photo' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
     expect(screen.getByRole('dialog', { name: 'Choose the part to show' })).toBeInTheDocument();
@@ -119,18 +113,20 @@ describe('adding a photo', () => {
   it('refuses a picture that is too small', async () => {
     const { user } = openApp(page('bob'), { user: 'bob' });
     await pick(user, 640, 150);
-    expect(await screen.findByRole('alert')).toHaveTextContent('This picture is too small.');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This picture is too small or too narrow.',
+    );
   });
 
   it('refuses a file of another kind without opening it', async () => {
-    const { user } = openApp(page('bob'), { user: 'bob' });
+    openPictures(1200, 800);
+    openApp(page('bob'), { user: 'bob' });
     const place = (await screen.findByRole('button', { name: 'Add a photo' })).parentElement!;
     fireEvent.drop(place, {
       dataTransfer: { files: [new File(['x'], 'list.pdf', { type: 'application/pdf' })] },
     });
     expect(await screen.findByRole('alert')).toHaveTextContent('Choose a JPEG, PNG or WebP');
     expect(URL.createObjectURL).not.toHaveBeenCalled();
-    await user.tab();
   });
 
   it('is not offered when there are as many as there can be', async () => {
