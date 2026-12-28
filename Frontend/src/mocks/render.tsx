@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import { createMemoryRouter, type RouteObject, RouterProvider } from 'react-router';
 import { routes } from '../app/routes';
 import { createQueryClient } from '../shared/session/query-client';
-import { colorVariables, theme } from '../theme/theme';
+import { colorVariables, theme } from '../styles/theme';
 import { createStandIn } from './handlers';
 import type { Scenario } from './scenario';
 import { connectTo } from './socket';
