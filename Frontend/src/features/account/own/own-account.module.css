@@ -1,0 +1,16 @@
+.parts {
+  max-width: 44rem;
+}
+
+.part {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+
+.action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}

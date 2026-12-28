@@ -3,11 +3,11 @@ import type { UseFormReturnType } from '@mantine/form';
 import { useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, type SubmitEvent, useEffect, useRef, useState } from 'react';
 import { type AppError, toAppError } from '../../api/app-error';
+import { BusyButton } from '../busy-button';
 import { useDialogLock } from '../dialog-lock';
 import { endSession } from '../session/session';
 import { ErrorText } from '../states/error-text';
 import { toasts } from '../toasts';
-import { SubmitButton } from './submit-button';
 
 interface Props<Values, Sent> {
   form: UseFormReturnType<Values, Sent>;
@@ -112,9 +112,14 @@ export function Form<Values, Sent>(props: Props<Values, Sent>) {
               Cancel
             </Button>
           )}
-          <SubmitButton busy={busy} color={danger ? 'red' : undefined}>
+          <BusyButton
+            type="submit"
+            busy={busy}
+            busyText="Sending…"
+            color={danger ? 'red' : undefined}
+          >
             {submitLabel}
-          </SubmitButton>
+          </BusyButton>
         </Group>
       </Stack>
     </form>

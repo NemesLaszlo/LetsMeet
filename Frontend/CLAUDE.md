@@ -113,6 +113,9 @@ Hiding something is only for the eyes. The server refuses everybody without the 
 | `<PasswordField>` | every field for a password, instead of `PasswordInput` of Mantine |
 | `form/rules.ts` | `required`, `optional`, `maxLength`, `email`, `newUserName`, `newPassword`, put together with `rules(…)` |
 | `useAction(action)` | a click that asks the server, such as "Join": ignores more clicks while it runs, shows what failed |
+| `<BusyButton busy busyText>` | a button whose work takes a while, together with `useAction` |
+| `saveFile(file, type, name)` | gives a file from the server to the browser as a download. Ask for it with `parseAs: 'blob'` |
+| `useNavigateFromHere()` | leads to another page after the server has answered, unless the person has gone elsewhere in the meantime |
 | `useSwitch(isOn, change)` | something that is on or off for the person, such as going there: changes at once, and back when the server refuses |
 | `useFocusAfterRemoval(container, ids)` | moves the focus to the next item after one of a list was deleted |
 | `useNow()` | the present moment, which moves on while the page is open |
