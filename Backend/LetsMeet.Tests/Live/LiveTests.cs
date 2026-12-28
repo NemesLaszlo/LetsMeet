@@ -105,7 +105,7 @@ public class LiveTests
     public async Task A_mail_arrives()
     {
         await using var app = new TestApp(("EmailSettings:Host", "127.0.0.1"), ("EmailSettings:Port", "33025"),
-            ("EmailSettings:SenderAddress", "no-reply@example.com"));
+            ("EmailSettings:SenderAddress", "no-reply@example.com"), ("HttpSettings:PublicUrl", "https://meet.example.com"));
         Assert.That(await app.Services.GetRequiredService<IEmailSender>().SendAsync(new("ada@example.com", _name, "Hello"), CancellationToken.None), Is.True);
         using var inbox = new HttpClient { BaseAddress = new Uri("http://127.0.0.1:33080") };
         Assert.That(async () => (await inbox.GetFromJsonAsync<JsonNode>("/api/messages?pageSize=100"))!["results"]!.AsArray().Select(m => (string?)m!["subject"]),

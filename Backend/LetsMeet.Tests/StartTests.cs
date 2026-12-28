@@ -117,7 +117,8 @@ public class StartTests
     public async Task What_the_frontend_asks_first_follows_the_settings()
     {
         await using var app = new TestApp(("PhotoSettings:MaxUploadSize", "500kb"), ("PhotoSettings:MaxPhotosPerMember", "3"), ("DemoData:Enabled", "true"),
-            ("EmailSettings:Host", "mail.example.com"), ("EmailSettings:SenderAddress", "no-reply@example.com"))
+            ("EmailSettings:Host", "mail.example.com"), ("EmailSettings:SenderAddress", "no-reply@example.com"),
+            ("HttpSettings:PublicUrl", "https://meet.example.com"))
         {
             Environment = "Demo"
         };

@@ -5,9 +5,8 @@ using LetsMeet.Tests.Infrastructure;
 using MailKit.Net.Smtp;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
-using MimeKit;
 
-namespace LetsMeet.Tests;
+namespace LetsMeet.Tests.Email;
 
 [Parallelizable(ParallelScope.All)]
 public class EmailTests
@@ -29,7 +28,7 @@ public class EmailTests
         using var server = new SmtpStandIn();
         Assert.That(await senderFor(server).SendAsync(message, CancellationToken.None), Is.True);
         Assert.That(server.Commands, Does.Contain("RCPT TO:<ada@example.com>"));
-        using var mail = await MimeMessage.LoadAsync(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(server.Mail)));
+        using var mail = server.ReadMails().Single();
         Assert.That(mail.From.ToString(), Is.EqualTo("\"LetsMeet\" <no-reply@example.com>"));
         Assert.That(mail.Subject, Is.EqualTo("Grüße"));
         Assert.That(mail.TextBody!.Trim(), Is.EqualTo("Hello Ada"));

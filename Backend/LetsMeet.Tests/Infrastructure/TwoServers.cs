@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using LetsMeet.Common.Authorization;
 using LetsMeet.Common.Services.Accounts;
 using LetsMeet.Database;
+using LetsMeet.Services.Email.Settings;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace LetsMeet.Tests.Infrastructure;
@@ -12,6 +13,9 @@ internal sealed class TwoServers : IAsyncDisposable
 {
     /// <summary>A Wednesday in winter.</summary>
     public static readonly DateTimeOffset Start = new(2027, 1, 13, 9, 0, 0, TimeSpan.Zero);
+
+    /// <summary>Where the links in the mails lead.</summary>
+    public const string PublicUrl = "https://meet.example.com";
 
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
@@ -29,6 +33,8 @@ internal sealed class TwoServers : IAsyncDisposable
                 TestLogin.Add(services);
                 TestAccounts.Add(services);
                 services.AddSingleton<TimeProvider>(Clock);
+                // A test says when mails are sent. Until then it can look at what waits.
+                services.Configure<MailOutboxSettings>(job => job.Enabled = false);
                 addServices?.Invoke(services);
             }
         })];
@@ -48,16 +54,21 @@ internal sealed class TwoServers : IAsyncDisposable
         await using (var db = database.Open())
             await TestAccounts.CreateTableAsync(db);
         return new TwoServers(database, addServices, withMail
-            ? [("EmailSettings:Host", "127.0.0.1"), ("EmailSettings:Port", "9"), ("EmailSettings:SenderAddress", "no-reply@example.com"), .. settings]
+            ? [("EmailSettings:Host", "127.0.0.1"), ("EmailSettings:Port", "9"), ("EmailSettings:SenderAddress", "no-reply@example.com"),
+                ("HttpSettings:PublicUrl", PublicUrl), .. settings]
             : settings);
     }
 
     public AppDb Open() => _database.Open();
 
+    /// <param name="server">0 or 1.</param>
+    public IServiceProvider ServicesOf(int server) => _servers[server].Services;
+
     /// <summary>A browser of a new member, at one of the servers in turn.</summary>
     public async Task<Browser> SignUpAsync(string name = "Ada", params Permission[] permissions)
     {
-        var account = new AccountInfo { Id = Guid.CreateVersion7(), UserName = $"{name}{Interlocked.Increment(ref _next)}", DisplayName = name, Disabled = false };
+        var number = Interlocked.Increment(ref _next);
+        var account = new AccountInfo { Id = Guid.CreateVersion7(), UserName = $"{name}{number}", DisplayName = name, Disabled = false };
         await using var db = Open();
         await TestAccounts.AddAsync(db, account);
         return BrowserOf(account.Id, permissions);

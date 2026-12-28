@@ -21,7 +21,7 @@ The tests in `LetsMeet.Tests/Live/` need real servers; `compose.yaml` there star
 | `Database/` | `AppDb` with all tables, a class and a folder of migrations for each engine |
 | `Services.App/` | Health checks, `/api/app`, claims of scheduled jobs |
 | `Services.FileStorage/` | `IFileStore`: files in a folder or in one of six other stores |
-| `Services.Email/` | `IEmailSender`: mail over SMTP. The table of the mails about activities that wait |
+| `Services.Email/` | `IEmailSender`: mail over SMTP. The mails about activities, which wait in a table until a job sends them |
 | `Services.Members/` | The pages of the members, who sees whom, followers, photos, the download of one's own data |
 | `Services.Activities/` | Activities, attending them, time zones. Uses the members |
 | `Services.Comments/` | Comments and their hub. Uses the activities |
@@ -101,7 +101,8 @@ calls them. The solution shows the projects in the same order: Common, Services,
   fails. A message can get lost, so there has to be a request that brings the same.
 - **Scheduled jobs:** an `IHostedJob` of CommonLibraries runs on every server. Its `Run` calls `IJobRunService.RunOnceAsync`, which lets one server
   work in each interval. The first claim makes the row of the job. A run whose server dies is not repeated, so a job looks for everything that is left, not for "since the last run".
-  A job that does no harm when it runs twice needs no claim, such as `FileCleanupJob`.
+  A job that does no harm when it runs twice needs no claim, such as `FileCleanupJob`,
+  and neither does one that claims each row, such as `MailOutboxJob`.
 - **Files:** `IFileStore.SaveAsync` returns the key for the database. A stored file never changes. Files that go together, such as the sizes of
   a photo, get a folder of their own and names from the caller; `DeleteFolderAsync` deletes them all, also when it is repeated. Controllers check who may see it and then
   `return await this.SendFileAsync(files, key, contentType, cancelToken)`. The content type is found out by us, never taken from the uploader.
@@ -111,7 +112,10 @@ calls them. The solution shows the projects in the same order: Common, Services,
 - **Pictures** go through `IPictureProcessor` before they are stored. It paints them anew, so nothing hidden in a file reaches the store. Two are open at
   once on a server, and the others wait or get the answer `ServerBusy`.
 - **Uploads** have a filter that refuses them before the file arrives, such as `PhotoUploadFilter`. `[RequestSizeLimit]` breaks the connection instead.
-- **Mail:** `IEmailSender.IsEnabled` is false without a mail server, and every page that needs mail has another way then.
+- **Mail:** `IEmailSender.IsEnabled` is false without a mail server, and every page that needs mail has another way then. A mail about an activity is a row in
+  `OutgoingMail`, written in the transaction of the change. `OutboxSender` sends it, and asks `IMailAddressQuery` right before whether the person still wants it.
+  What a refused mail and a mail server that is away mean stands in `OutboxLimits`. `MailText` writes text and HTML at once and encodes everything. A title goes
+  into a subject through `OneLine`. A mail with a link that signs in or sets a password never goes into the table: send it at once.
 - **Readiness:** `AddReadyCheck` only for what a server can do nothing without, which is the database. Everything else that servers share is
   added with `AddOptionalReadyCheck`: if it took a server out, it would take all of them out at once.
 - **Comments in the code** say why, and what goes wrong otherwise. A warning in the log says what is wrong, what can happen and what to do.

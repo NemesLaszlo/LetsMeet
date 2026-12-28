@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../Common/Common.csproj" />
+    <ProjectReference Include="../submodules/CommonLibraries/CommonLibraries.AspNetCore/CommonLibraries.AspNetCore.csproj" />
   </ItemGroup>
 
 </Project>

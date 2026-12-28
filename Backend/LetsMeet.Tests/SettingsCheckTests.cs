@@ -40,11 +40,16 @@ public class SettingsCheckTests
         "FileStorage:GoogleCloudStorage needs both ClientEmail and PrivateKey, or none of them.")]
     [TestCase("FileStorage:Type=AzureBlob;FileStorage:AzureBlob:AccountName=a;FileStorage:AzureBlob:AccountKey=c2VjcmV0",
         "FileStorage:Type is \"AzureBlob\", but FileStorage:AzureBlob:Container is empty.")]
-    [TestCase("EmailSettings:Host=mail", "EmailSettings:Host is set, but EmailSettings:SenderAddress is empty.")]
-    [TestCase("EmailSettings:Host=mail;EmailSettings:SenderAddress=nobody", "EmailSettings:SenderAddress is \"nobody\", which is not an email address.")]
-    [TestCase("EmailSettings:Host=mail;EmailSettings:SenderAddress=a@example.com;EmailSettings:User=u", "EmailSettings:User is set, but EmailSettings:Password is empty.")]
-    [TestCase("EmailSettings:Host=mail;EmailSettings:SenderAddress=a@example.com;EmailSettings:Password=p", "EmailSettings:Password is set, but EmailSettings:User is empty.")]
-    [TestCase("EmailSettings:Host=mail;EmailSettings:SenderAddress=a@example.com;EmailSettings:Port=0", "EmailSettings:Port is 0, but a port is a number from 1 to 65535.")]
+    [TestCase("HttpSettings:PublicUrl=https://meet.example.com;EmailSettings:Host=mail", "EmailSettings:Host is set, but EmailSettings:SenderAddress is empty.")]
+    [TestCase("HttpSettings:PublicUrl=https://meet.example.com;EmailSettings:Host=mail;EmailSettings:SenderAddress=nobody", "EmailSettings:SenderAddress is \"nobody\", which is not an email address.")]
+    [TestCase("HttpSettings:PublicUrl=https://meet.example.com;EmailSettings:Host=mail;EmailSettings:SenderAddress=a@example.com;EmailSettings:User=u", "EmailSettings:User is set, but EmailSettings:Password is empty.")]
+    [TestCase("HttpSettings:PublicUrl=https://meet.example.com;EmailSettings:Host=mail;EmailSettings:SenderAddress=a@example.com;EmailSettings:Password=p", "EmailSettings:Password is set, but EmailSettings:User is empty.")]
+    [TestCase("HttpSettings:PublicUrl=https://meet.example.com;EmailSettings:Host=mail;EmailSettings:SenderAddress=a@example.com;EmailSettings:Port=0", "EmailSettings:Port is 0, but a port is a number from 1 to 65535.")]
+    [TestCase("EmailSettings:Host=mail;EmailSettings:SenderAddress=a@example.com", "EmailSettings:Host is set, but HttpSettings:PublicUrl is empty.")]
+    [TestCase("HttpSettings:PublicUrl=meet.example.com",
+        "HttpSettings:PublicUrl is \"meet.example.com\", but it has to be an address such as https://letsmeet.example.com.")]
+    [TestCase("HttpSettings:PublicUrl=https://example.com/?a=1",
+        "HttpSettings:PublicUrl is \"https://example.com/?a=1\", but it has to be an address such as https://letsmeet.example.com.")]
     [TestCase("EmailSettings:Encryption=Ssl", "EmailSettings:Encryption is \"Ssl\", but it has to be one of Auto, StartTls, Tls, None.")]
     [TestCase("HttpSettings:Urls:0=localhost:5300", "HttpSettings:Urls has \"localhost:5300\", but an address looks like http://localhost:8080.")]
     [TestCase("HttpSettings:Urls=http://+:8080",
@@ -192,7 +197,11 @@ public class SettingsCheckTests
     [Test]
     public void A_password_without_encryption_has_to_be_written_out() =>
         Assert.That(find("EmailSettings:Host=mail", "EmailSettings:SenderAddress=a@example.com", "EmailSettings:User=u", "EmailSettings:Password=p",
-            "EmailSettings:Encryption=None"), Is.Empty);
+            "EmailSettings:Encryption=None", "HttpSettings:PublicUrl=https://meet.example.com"), Is.Empty);
+
+    [Test]
+    public void A_developer_needs_no_public_address() =>
+        Assert.That(findIn("Development", "EmailSettings:Host=mail", "EmailSettings:SenderAddress=a@example.com"), Is.Empty);
 
     [Test]
     public void Addresses_for_containers_are_fine() =>

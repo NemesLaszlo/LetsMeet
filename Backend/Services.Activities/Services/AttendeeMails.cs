@@ -17,19 +17,31 @@ internal sealed class AttendeeMails(IActivitiesDbContext db, IEmailDbContext mai
     /// <remarks>Belongs into the transaction of the change, behind <see cref="ActivityLock.LockAsync"/>: rounds then follow each other.</remarks>
     /// <param name="activity">The activity as it is after the change.</param>
     /// <param name="kind">What happened.</param>
-    /// <param name="actorId">Who did it.</param>
+    /// <param name="actorId">Who did it, and gets no mail.</param>
     /// <param name="cancelToken">Stops the work.</param>
     public async Task WriteRoundAsync(Activity activity, OutgoingMailKind kind, Guid actorId, CancellationToken cancelToken)
     {
         if (!sender.IsEnabled)
             return;
+
+        // 1. Find those who go.
         var receivers = await db.Attendances.Where(a => a.ActivityId == activity.Id && a.MemberId != actorId).Select(a => a.MemberId)
             .ToListAsync(cancelToken);
-        // Only a round that somebody gets counts. After the last one a host can still change the activity, but fills no mailbox any more.
-        if (receivers.Count > 0 && await db.Activities.Where(a => a.Id == activity.Id && a.MailRounds < MailLimits.MaxRounds)
-                .ExecuteUpdateAsync(a => a.SetProperty(x => x.MailRounds, x => x.MailRounds + 1), cancelToken) == 0)
-            return;
-        await mails.OutgoingMails.Where(m => m.ActivityId == activity.Id).ExecuteDeleteAsync(cancelToken);
+
+        // 2. Count the round, if somebody gets it. After the last one a host can still change the activity, but fills no mailbox any more.
+        if (receivers.Count > 0)
+        {
+            var isCounted = await countRoundAsync(activity.Id, cancelToken);
+            if (!isCounted)
+                return;
+        }
+
+        // 3. Delete those that still wait. Their ids are read first, and the rows are deleted by them, as the job that sends them does. Both then
+        // lock the rows in the same way, so that they do not wait for each other.
+        var waiting = await mails.OutgoingMails.Where(m => m.ActivityId == activity.Id).Select(m => m.Id).ToListAsync(cancelToken);
+        await mails.OutgoingMails.Where(m => waiting.Contains(m.Id)).ExecuteDeleteAsync(cancelToken);
+
+        // 4. Write the new ones.
         var now = time.GetUtcNow().UtcDateTime;
         mails.OutgoingMails.AddRange(receivers.Select(receiver => new OutgoingMail
         {
@@ -43,5 +55,12 @@ internal sealed class AttendeeMails(IActivitiesDbContext db, IEmailDbContext mai
             CreatedAt = now
         }));
         await mails.SaveChangesAsync(cancelToken);
+    }
+
+    private async Task<bool> countRoundAsync(Guid activityId, CancellationToken cancelToken)
+    {
+        var changed = await db.Activities.Where(a => a.Id == activityId && a.MailRounds < MailLimits.MaxRounds)
+            .ExecuteUpdateAsync(a => a.SetProperty(x => x.MailRounds, x => x.MailRounds + 1), cancelToken);
+        return changed > 0;
     }
 }
