@@ -102,6 +102,7 @@ calls them. The solution shows the projects in the same order: Common, Services,
 - **Files:** `IFileStore.SaveAsync` returns the key for the database. A stored file never changes. Files that go together, such as the sizes of
   a photo, get a folder of their own and names from the caller; `DeleteFolderAsync` deletes them all, also when it is repeated. Controllers check who may see it and then
   `return await this.SendFileAsync(files, key, contentType, cancelToken)`. The content type is found out by us, never taken from the uploader.
+  When the store does not answer, `IFileStore` throws the error 503 `FileStoreUnavailable`.
   Files are stored before their row and deleted after it. A folder that has to go gets a row in `FileCleanup` in the same transaction, and the job
   `FileCleanup` deletes every hour what a request could not.
 - **Pictures** go through `IPictureProcessor` before they are stored. It paints them anew, so nothing hidden in a file reaches the store. Two are open at

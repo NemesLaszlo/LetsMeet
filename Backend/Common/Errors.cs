@@ -30,6 +30,9 @@ public static class Errors
 
     public static AppException NotFound(string message) => notFound(ErrorCode.NotFound, message);
 
+    /// <summary>What <c>IFileStore</c> throws while the store does not answer.</summary>
+    public static AppException FileStoreUnavailable() => unavailable(ErrorCode.FileStoreUnavailable, "The files cannot be reached.");
+
     // Activities
 
     /// <summary>Also when the host is not visible.</summary>
@@ -123,4 +126,7 @@ public static class Errors
     private static AppException<ErrorCode> notFound(ErrorCode code, string message) => new(code, message, StatusCodes.Status404NotFound);
 
     private static AppException<ErrorCode> conflict(ErrorCode code, string message) => new(code, message, StatusCodes.Status409Conflict);
+
+    private static AppException<ErrorCode> unavailable(ErrorCode code, string message) =>
+        new(code, message, StatusCodes.Status503ServiceUnavailable);
 }

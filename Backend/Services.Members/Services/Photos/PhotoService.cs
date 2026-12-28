@@ -98,19 +98,25 @@ internal sealed class PhotoService(IMembersDbContext db, IMemberVisibility membe
         return isMain;
     }
 
+    // As with a photo that is deleted: what the file store does not do now, the job does later.
     private async Task dropFilesAsync(Photo photo)
     {
-        var folder = PhotoFiles.FolderOf(photo.MemberId, photo.Id);
+        db.Photos.Entry(photo).State = EntityState.Detached;
+        var cleanup = new FileCleanup { Path = PhotoFiles.FolderOf(photo.MemberId, photo.Id), CreatedAt = photo.CreatedAt };
         try
         {
             // The database can have stored it although its answer got lost, and then the files are needed.
-            if (!await db.Photos.AnyAsync(p => p.Id == photo.Id, CancellationToken.None))
-                await files.DeleteFolderAsync(folder, CancellationToken.None);
+            if (await db.Photos.AnyAsync(p => p.Id == photo.Id, CancellationToken.None))
+                return;
+            db.FileCleanups.Add(cleanup);
+            await db.SaveChangesAsync(CancellationToken.None);
         }
         catch (Exception ex)
         {
-            log.LogWarning(ex, "The upload of a photo failed, and its files could not be deleted. Nobody can see them, but they take space. Delete the "
-                + "folder {Folder} in the file store when it answers again", folder);
+            log.LogWarning(ex, "The upload of a photo failed, and the database does not answer. Nobody can see its files, but they take space. When there "
+                + "is no photo with the id at the end of {Folder}, delete this folder in the file store", cleanup.Path);
+            return;
         }
+        await cleaner.DeleteAsync(cleanup);
     }
 }

@@ -212,7 +212,7 @@ export const ownDataExport = <ThrowOnError extends boolean = true>(options?: Opt
 /**
  * Adds a photo to one's own page. The first one becomes the main photo.
  *
- * The three numbers choose the square to keep, in pixels of the upright picture: its distance from the left and from the top, and the length of its sides, at least 200. Without them it is the largest square in the middle. Errors: PhotoTooLarge, TooManyPhotos, PhotoNotAPicture, PhotoTooManyPixels, PhotoCropInvalid, ServerBusy.
+ * The three numbers choose the square to keep, in pixels of the upright picture: its distance from the left and from the top, and the length of its sides, at least 200. Without them it is the largest square in the middle. Errors: PhotoTooLarge, TooManyPhotos, PhotoNotAPicture, PhotoTooManyPixels, PhotoCropInvalid, ServerBusy, FileStoreUnavailable.
  */
 export const photosUpload = <ThrowOnError extends boolean = true>(options: Options<PhotosUploadData, ThrowOnError>): RequestResult<PhotosUploadResponses, PhotosUploadErrors, ThrowOnError> => (options.client ?? client).post<PhotosUploadResponses, PhotosUploadErrors, ThrowOnError>({
     ...formDataBodySerializer,
@@ -241,7 +241,7 @@ export const photosDelete = <ThrowOnError extends boolean = true>(options: Optio
 /**
  * The picture itself, small or large.
  *
- * Errors: PhotoNotFound.
+ * Errors: PhotoNotFound, FileStoreUnavailable.
  */
 export const photosGetFile = <ThrowOnError extends boolean = true>(options: Options<PhotosGetFileData, ThrowOnError>): RequestResult<PhotosGetFileResponses, PhotosGetFileErrors, ThrowOnError> => (options.client ?? client).get<PhotosGetFileResponses, PhotosGetFileErrors, ThrowOnError>({ url: '/api/photos/{id}/{size}', ...options });
 

@@ -313,7 +313,7 @@ export type ErrorResponseDto = {
     /**
      * The errors that a caller can tell apart.
      */
-    error: 'Unexpected' | 'InvalidInput' | 'LoginRequired' | 'Forbidden' | 'NotFound' | 'ActivityNotFound' | 'NotHost' | 'InvalidTimeZone' | 'InvalidLocalTime' | 'StartInPast' | 'TooManyActivities' | 'ActivityCanceled' | 'ActivityStarted' | 'HostCannotLeave' | 'CommentNotFound' | 'CommentIdTaken' | 'TooManyComments' | 'MemberNotFound' | 'CannotFollowSelf' | 'PhotoNotFound' | 'PhotoTooLarge' | 'TooManyPhotos' | 'PhotoNotAPicture' | 'PhotoTooManyPixels' | 'PhotoCropInvalid' | 'ServerBusy' | 'ReportNotFound' | 'ReportTargetNotFound' | 'CannotReportOwn' | 'TooManyReports' | 'ReportAlreadyClosed';
+    error: 'Unexpected' | 'InvalidInput' | 'LoginRequired' | 'Forbidden' | 'NotFound' | 'FileStoreUnavailable' | 'ActivityNotFound' | 'NotHost' | 'InvalidTimeZone' | 'InvalidLocalTime' | 'StartInPast' | 'TooManyActivities' | 'ActivityCanceled' | 'ActivityStarted' | 'HostCannotLeave' | 'CommentNotFound' | 'CommentIdTaken' | 'TooManyComments' | 'MemberNotFound' | 'CannotFollowSelf' | 'PhotoNotFound' | 'PhotoTooLarge' | 'TooManyPhotos' | 'PhotoNotAPicture' | 'PhotoTooManyPixels' | 'PhotoCropInvalid' | 'ServerBusy' | 'ReportNotFound' | 'ReportTargetNotFound' | 'CannotReportOwn' | 'TooManyReports' | 'ReportAlreadyClosed';
     /**
      * The text for the caller.
      */

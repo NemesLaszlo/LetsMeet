@@ -20,7 +20,8 @@ public class PhotosController(IPhotoService photos, IFileStore files, IAuthoriza
     /// <remarks>
     /// The three numbers choose the square to keep, in pixels of the upright picture: its distance from the left and from the top, and the length
     /// of its sides, at least 200. Without them it is the largest square in the middle.
-    /// Errors: PhotoTooLarge, TooManyPhotos, PhotoNotAPicture, PhotoTooManyPixels, PhotoCropInvalid, ServerBusy.
+    /// Errors: PhotoTooLarge, TooManyPhotos, PhotoNotAPicture, PhotoTooManyPixels, PhotoCropInvalid, ServerBusy,
+    /// FileStoreUnavailable.
     /// </remarks>
     [HttpPost]
     [Consumes("multipart/form-data")]
@@ -51,7 +52,7 @@ public class PhotosController(IPhotoService photos, IFileStore files, IAuthoriza
     }
 
     /// <summary>The picture itself, small or large.</summary>
-    /// <remarks>Errors: PhotoNotFound.</remarks>
+    /// <remarks>Errors: PhotoNotFound, FileStoreUnavailable.</remarks>
     [HttpGet("{id:guid}/{size}")]
     [ProducesResponseType<Stream>(StatusCodes.Status200OK, "image/webp")]
     public async Task<IActionResult> GetFile(Guid id, PhotoSize size, CancellationToken cancelToken) =>

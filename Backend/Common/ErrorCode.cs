@@ -9,6 +9,7 @@ public enum ErrorCode
     LoginRequired,
     Forbidden,
     NotFound,
+    FileStoreUnavailable,
 
     // Activities
     ActivityNotFound,

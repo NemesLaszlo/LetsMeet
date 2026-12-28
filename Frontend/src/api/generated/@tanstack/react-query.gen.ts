@@ -769,7 +769,7 @@ export const ownDataExportOptions = (options?: Options<OwnDataExportData>) => qu
 /**
  * Adds a photo to one's own page. The first one becomes the main photo.
  *
- * The three numbers choose the square to keep, in pixels of the upright picture: its distance from the left and from the top, and the length of its sides, at least 200. Without them it is the largest square in the middle. Errors: PhotoTooLarge, TooManyPhotos, PhotoNotAPicture, PhotoTooManyPixels, PhotoCropInvalid, ServerBusy.
+ * The three numbers choose the square to keep, in pixels of the upright picture: its distance from the left and from the top, and the length of its sides, at least 200. Without them it is the largest square in the middle. Errors: PhotoTooLarge, TooManyPhotos, PhotoNotAPicture, PhotoTooManyPixels, PhotoCropInvalid, ServerBusy, FileStoreUnavailable.
  */
 export const photosUploadMutation = (options?: Partial<Options<PhotosUploadData>>): UseMutationOptions<PhotosUploadResponse, PhotosUploadError, Options<PhotosUploadData>> => {
     const mutationOptions: UseMutationOptions<PhotosUploadResponse, PhotosUploadError, Options<PhotosUploadData>> = {
@@ -828,7 +828,7 @@ export const photosGetFileQueryKey = (options: Options<PhotosGetFileData>) => cr
 /**
  * The picture itself, small or large.
  *
- * Errors: PhotoNotFound.
+ * Errors: PhotoNotFound, FileStoreUnavailable.
  */
 export const photosGetFileOptions = (options: Options<PhotosGetFileData>) => queryOptions<PhotosGetFileResponse, PhotosGetFileError, PhotosGetFileResponse, ReturnType<typeof photosGetFileQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {

@@ -1243,7 +1243,7 @@
           "Photos"
         ],
         "summary": "Adds a photo to one\u0027s own page. The first one becomes the main photo.",
-        "description": "The three numbers choose the square to keep, in pixels of the upright picture: its distance from the left and from the top, and the length of its sides, at least 200. Without them it is the largest square in the middle. Errors: PhotoTooLarge, TooManyPhotos, PhotoNotAPicture, PhotoTooManyPixels, PhotoCropInvalid, ServerBusy.",
+        "description": "The three numbers choose the square to keep, in pixels of the upright picture: its distance from the left and from the top, and the length of its sides, at least 200. Without them it is the largest square in the middle. Errors: PhotoTooLarge, TooManyPhotos, PhotoNotAPicture, PhotoTooManyPixels, PhotoCropInvalid, ServerBusy, FileStoreUnavailable.",
         "operationId": "Photos_Upload",
         "requestBody": {
           "content": {
@@ -1380,7 +1380,7 @@
           "Photos"
         ],
         "summary": "The picture itself, small or large.",
-        "description": "Errors: PhotoNotFound.",
+        "description": "Errors: PhotoNotFound, FileStoreUnavailable.",
         "operationId": "Photos_GetFile",
         "parameters": [
           {
@@ -2282,6 +2282,7 @@
               "LoginRequired",
               "Forbidden",
               "NotFound",
+              "FileStoreUnavailable",
               "ActivityNotFound",
               "NotHost",
               "InvalidTimeZone",

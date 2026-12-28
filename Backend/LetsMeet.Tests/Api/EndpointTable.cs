@@ -60,10 +60,10 @@ public static class EndpointTable
         new("DELETE", "/api/members/{id}/follow", Permission.Public, "204", "CannotFollowSelf, MemberNotFound"),
 
         new("POST", "/api/photos", Permission.Public, "201 PhotoDTO",
-            "PhotoTooLarge, TooManyPhotos, PhotoNotAPicture, PhotoTooManyPixels, PhotoCropInvalid, ServerBusy", Picture),
+            "PhotoTooLarge, TooManyPhotos, PhotoNotAPicture, PhotoTooManyPixels, PhotoCropInvalid, ServerBusy, FileStoreUnavailable", Picture),
         new("PUT", "/api/photos/{id}/main", Permission.Public, "204", "PhotoNotFound"),
         new("DELETE", "/api/photos/{id}", Permission.Public, "204", "PhotoNotFound"),
-        new("GET", "/api/photos/{id}/{size}", Permission.Public, "200 image/webp", "PhotoNotFound"),
+        new("GET", "/api/photos/{id}/{size}", Permission.Public, "200 image/webp", "PhotoNotFound, FileStoreUnavailable"),
 
         new("POST", "/api/reports", Permission.Public, "200 ReportIdDTO, 201 ReportIdDTO", "CannotReportOwn, ReportTargetNotFound, TooManyReports",
             $$"""{"kind":"Comment","targetId":"{{AnyId}}","reason":"Spam"}"""),

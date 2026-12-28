@@ -2,6 +2,8 @@ using System.Net;
 using System.Reflection;
 using System.Text;
 using Cloud.File.Storage.Manager.Common;
+using CommonLibraries;
+using LetsMeet.Common;
 using LetsMeet.Services.FileStorage.Services;
 using LetsMeet.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
@@ -123,10 +125,34 @@ public class FileStoreTests
     public async Task A_store_that_closes_what_it_gets_does_not_close_the_stream_of_the_caller()
     {
         // As the library of Amazon does, for which there is no server in Live/.
-        var store = new FileStore(DispatchProxy.Create<ICloudFileStorageManager, ClosingStore>(), NullLogger<FileStore>.Instance);
+        var store = new FileStore(DispatchProxy.Create<ICloudFileStorageManager, ClosingStore>(), NullLogger<FileStore>.Instance, TimeProvider.System);
         using var stream = new MemoryStream([1]);
         await store.SaveAsync("photos", stream, CancellationToken.None);
         Assert.That(stream.CanRead);
+    }
+
+    [Test]
+    public void A_store_that_does_not_answer_has_one_error_whatever_its_library_throws()
+    {
+        var store = new FileStore(DispatchProxy.Create<ICloudFileStorageManager, SilentStore>(), NullLogger<FileStore>.Instance, TimeProvider.System);
+        var none = CancellationToken.None;
+        Func<Task>[] calls =
+        [
+            () => store.SaveAsync("photos", new MemoryStream([1]), none),
+            () => store.OpenAsync("photos/a", none),
+            () => store.DeleteAsync("photos/a", none),
+            () => store.DeleteFolderAsync("photos", none)
+        ];
+        foreach (var call in calls)
+            Assert.That(call, Throws.InstanceOf<AppException<ErrorCode>>()
+                .With.Property(nameof(AppException<ErrorCode>.Error)).EqualTo(ErrorCode.FileStoreUnavailable));
+        Assert.That(() => store.CheckAsync(none), Throws.TypeOf<TimeoutException>(), "the health check keeps the reason");
+    }
+
+    /// <summary>Throws at every call.</summary>
+    public class SilentStore : DispatchProxy
+    {
+        protected override object Invoke(MethodInfo? targetMethod, object?[]? args) => throw new TimeoutException("Nobody answers.");
     }
 
     /// <summary>Closes the stream of an upload, and can do nothing else.</summary>
@@ -141,11 +167,17 @@ public class FileStoreTests
 
     private sealed class BrokenStream : MemoryStream
     {
-        public override async Task CopyToAsync(Stream destination, int bufferSize, CancellationToken cancellationToken)
+        private bool _begun;
+
+        public override int Read(Span<byte> buffer)
         {
-            await destination.WriteAsync(new byte[10], cancellationToken);
-            throw new IOException("The connection broke.");
+            if (_begun)
+                throw new IOException("The connection broke.");
+            _begun = true;
+            return buffer.Length;
         }
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) => new(Read(buffer.Span));
     }
 }
 
