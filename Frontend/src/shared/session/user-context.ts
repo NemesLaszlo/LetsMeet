@@ -1,5 +1,5 @@
 import { createContext, use } from 'react';
-import type { User } from '../../api/server';
+import type { User } from '../../api/account';
 
 export const UserContext = createContext<User | null>(null);
 

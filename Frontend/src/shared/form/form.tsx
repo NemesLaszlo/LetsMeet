@@ -36,7 +36,10 @@ export function Form<Values, Sent>(props: Props<Values, Sent>) {
   const [refused, setRefused] = useState(0);
 
   useEffect(() => {
-    if (refused) element.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    if (!refused) return;
+    const wrong = element.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    // A group of choices cannot have the focus itself.
+    (wrong?.querySelector('input') ?? wrong)?.focus();
   }, [refused]);
 
   function fieldOf({ code }: AppError): string | undefined {

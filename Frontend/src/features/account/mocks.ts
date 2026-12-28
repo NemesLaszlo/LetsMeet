@@ -1,7 +1,8 @@
 import type { RequestHandler } from 'msw';
 import { http, HttpResponse } from 'msw/http';
-import type { AppInfo, Credentials, FirstAdministrator, SignInMethods } from '../../api/server';
-import { refuse } from '../../mocks/answers';
+import type { Credentials, FirstAdministrator, SignInMethods } from '../../api/account';
+import type { AppGetInfoData, AppGetInfoResponses } from '../../api/generated';
+import { answer, refuse } from '../../mocks/answers';
 import type { World } from '../../mocks/handlers';
 import { people, type Person } from '../../mocks/people';
 import { holding } from '../../mocks/permissions';
@@ -18,14 +19,6 @@ export function accountMocks(world: World): RequestHandler[] {
     setupOpen: false,
     ...world.scenario.methods,
   };
-  const app: AppInfo = {
-    name: 'LetsMeet',
-    logo: null,
-    links: {},
-    version: '1.0.0',
-    demo: false,
-    ...world.scenario.app,
-  };
 
   const signIn = async (request: Request) => {
     const { userName, password } = (await request.json()) as Credentials;
@@ -39,10 +32,20 @@ export function accountMocks(world: World): RequestHandler[] {
   };
 
   return [
-    http.get('*/api/app', () => HttpResponse.json(app)),
+    answer<AppGetInfoData, AppGetInfoResponses>('get', '/api/app', () => ({
+      name: 'LetsMeet',
+      logo: null,
+      version: '1.0.0',
+      demo: false,
+      mail: true,
+      comments: { transports: ['WebSockets', 'ServerSentEvents', 'LongPolling'] },
+      photos: { maxUploadBytes: 10 * 1024 * 1024, maxPhotos: 12 },
+      ...world.scenario.app,
+      links: { privacy: null, terms: null, contact: null, ...world.scenario.app?.links },
+    })),
     http.get('*/api/account/methods', () => HttpResponse.json(methods)),
     http.get('*/api/account/me', () => {
-      if (!world.user) return refuse(401, 'NotSignedIn', 'Please sign in.');
+      if (!world.user) return refuse(401, 'LoginRequired', 'Please sign in.');
       return signedIn(world.user);
     }),
     http.post('*/api/account/login', ({ request }) => signIn(request)),
@@ -53,7 +56,7 @@ export function accountMocks(world: World): RequestHandler[] {
     }),
     http.post('*/api/account/setup', async ({ request }) => {
       const { userName, email } = (await request.json()) as FirstAdministrator;
-      if (!methods.setupOpen) return refuse(403, 'NotAllowed', 'The setup is closed');
+      if (!methods.setupOpen) return refuse(403, 'Forbidden', 'The setup is closed');
       if (userName === 'taken') {
         return refuse(409, 'UserNameTaken', 'This user name is taken');
       }

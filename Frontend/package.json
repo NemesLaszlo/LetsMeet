@@ -16,6 +16,8 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "api": "openapi-ts",
+    "api:check": "node api-check.ts",
     "test": "vitest run",
     "e2e": "vite build --config e2e/parts/vite.config.ts && playwright test"
   },
@@ -38,6 +40,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
+    "@hey-api/openapi-ts": "0.99.0",
     "@playwright/test": "^1.66.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",

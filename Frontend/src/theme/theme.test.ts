@@ -42,6 +42,14 @@ describe('the colors have enough contrast for text (WCAG AA, 4.5 to 1)', () => {
     expect(contrast('#ffffff', color)).toBeGreaterThan(4.5);
   });
 
+  it('a quiet button in the dark', () => {
+    const colors = dark as Record<string, string>;
+    const text = colors['--mantine-color-navy-light-color'] ?? '';
+    for (const state of ['light', 'light-hover']) {
+      expect(contrast(text, colors[`--mantine-color-navy-${state}`] ?? '')).toBeGreaterThan(4.5);
+    }
+  });
+
   it('teal text on white uses shade 7, and shade 5 is not for text', () => {
     expect(contrast(teal[7], '#ffffff')).toBeGreaterThan(4.5);
     expect(contrast(teal[5], '#ffffff')).toBeLessThan(3);

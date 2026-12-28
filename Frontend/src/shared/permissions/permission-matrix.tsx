@@ -1,6 +1,6 @@
 import { Checkbox, Fieldset, VisuallyHidden } from '@mantine/core';
 import { useId, useState } from 'react';
-import type { OfferedPermission } from '../../api/server';
+import type { OfferedPermission } from '../../api/account';
 import classes from './permission-matrix.module.css';
 import { change, withIncluded } from './selection';
 import { type PermissionText, permissionGroups, permissionText } from './texts';

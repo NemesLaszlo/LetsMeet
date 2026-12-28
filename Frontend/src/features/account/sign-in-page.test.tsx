@@ -103,7 +103,7 @@ describe('signing in', () => {
 
   it('says when the browser keeps no cookie', async () => {
     const { user } = openApp('/sign-in');
-    mockServer.use(http.get('*/api/account/me', () => refuse(401, 'NotSignedIn', 'No.')));
+    mockServer.use(http.get('*/api/account/me', () => refuse(401, 'LoginRequired', 'No.')));
     await user.type(await screen.findByLabelText('User name'), 'bob');
     await user.type(password(), 'a password{Enter}');
     expect(await screen.findByRole('alert')).toHaveTextContent('Allow cookies');
@@ -178,7 +178,7 @@ describe('a new installation', () => {
       method: 'POST',
       body: JSON.stringify({ userName: 'quick', email: 'quick@example.com', password: 'x' }),
     });
-    mockServer.use(http.get('*/api/account/me', () => refuse(401, 'NotSignedIn', 'No.')));
+    mockServer.use(http.get('*/api/account/me', () => refuse(401, 'LoginRequired', 'No.')));
     await fill(user, 'nora');
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
     expect(screen.getByText(/Somebody else has just created the administrator/)).toBeVisible();

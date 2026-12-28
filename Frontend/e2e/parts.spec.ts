@@ -94,6 +94,27 @@ inBothThemes(() => {
     );
   });
 
+  test('activities and members, and a report', async ({ page }) => {
+    const part = page.locator('section', {
+      has: page.getByRole('heading', { name: 'Activities and members' }),
+    });
+    await shoot(page, 'cards', { part });
+    await part.getByRole('button', { name: 'Follow Tom Adeyemi', exact: true }).click();
+
+    await part.getByRole('button', { name: 'Report this activity' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Report this activity' });
+    await dialog.getByRole('button', { name: 'Send report' }).click();
+    await expect(dialog.getByRole('radio', { name: 'Spam or advertising' })).toBeFocused();
+    await page.waitForTimeout(300);
+    await expectLargeTargets(page);
+    await expectNoSidewaysScroll(page);
+    await expectAccessible(page, outside);
+    await shoot(page, 'report-dialog');
+    await dialog.getByText('Something else').click();
+    await dialog.getByRole('button', { name: 'Send report' }).click();
+    await expect(page.getByText('Thank you. A moderator will look at it.')).toBeVisible();
+  });
+
   test('permissions, with the keyboard and with a finger', async ({ page }) => {
     const matrix = page.locator('section', {
       has: page.getByRole('heading', { name: 'Permissions' }),

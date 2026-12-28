@@ -15,7 +15,7 @@ describe('when nobody is signed in anymore', () => {
     const { client, address } = openApp('/moderation?state=Closed', { user: 'sam' });
     await screen.findByRole('heading', { name: 'Moderation' });
     mockServer.use(
-      http.get('*/api/moderation/summary', () => refuse(401, 'NotSignedIn', 'Please sign in.')),
+      http.get('*/api/moderation/summary', () => refuse(401, 'LoginRequired', 'Please sign in.')),
     );
     await client.refetchQueries(openReportsQuery);
 
@@ -25,7 +25,9 @@ describe('when nobody is signed in anymore', () => {
 
   it('signing out does not lead the next person to the page of this one', async () => {
     const { user, client, address } = openApp('/account', { user: 'sam' });
-    await waitFor(() => expect(client.getQueryData(openReportsQuery.queryKey)).toBe(3));
+    await waitFor(() =>
+      expect(client.getQueryData(openReportsQuery.queryKey)).toEqual({ openReports: 3 }),
+    );
     await user.click(await screen.findByRole('button', { name: /^Menu of Sam/ }));
     await user.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
 
@@ -39,7 +41,7 @@ describe('when nobody is signed in anymore', () => {
     await user.click(await screen.findByRole('button', { name: /^Menu of Sam/ }));
     let answer: () => void = vi.fn();
     mockServer.use(
-      http.get('*/api/moderation/summary', () => refuse(401, 'NotSignedIn', 'Please sign in.')),
+      http.get('*/api/moderation/summary', () => refuse(401, 'LoginRequired', 'Please sign in.')),
       http.post('*/api/account/logout', async () => {
         await new Promise<void>((resolve) => (answer = resolve));
         return new HttpResponse(null, { status: 204 });
@@ -55,7 +57,7 @@ describe('when nobody is signed in anymore', () => {
     const { user, address } = openApp('/account', { user: 'bob' });
     await user.click(await screen.findByRole('button', { name: /^Menu of Bob/ }));
     mockServer.use(
-      http.post('*/api/account/logout', () => refuse(401, 'NotSignedIn', 'Please sign in.')),
+      http.post('*/api/account/logout', () => refuse(401, 'LoginRequired', 'Please sign in.')),
     );
     await user.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
     await waitFor(() => expect(address()).toBe('/sign-in'));

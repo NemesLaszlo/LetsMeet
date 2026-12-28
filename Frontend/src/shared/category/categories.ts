@@ -1,3 +1,4 @@
+import type { ActivityCategory } from '../../api/generated';
 import culture from '../../assets/categories/culture.svg';
 import drinks from '../../assets/categories/drinks.svg';
 import film from '../../assets/categories/film.svg';
@@ -5,10 +6,8 @@ import food from '../../assets/categories/food.svg';
 import music from '../../assets/categories/music.svg';
 import travel from '../../assets/categories/travel.svg';
 
-/** The six kinds of activities, as the server names them. The generated client brings this type. */
-export type Category = 'Culture' | 'Drinks' | 'Film' | 'Food' | 'Music' | 'Travel';
-
-export const categoryPictures: Record<Category, string> = {
+/** A category that the server gets one day has to get a drawing here, or this does not compile. */
+export const categoryPictures: Record<ActivityCategory, string> = {
   Culture: culture,
   Drinks: drinks,
   Film: film,
@@ -17,4 +16,4 @@ export const categoryPictures: Record<Category, string> = {
   Travel: travel,
 };
 
-export const categories = Object.keys(categoryPictures) as Category[];
+export const categories = Object.keys(categoryPictures) as ActivityCategory[];

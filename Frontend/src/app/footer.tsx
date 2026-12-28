@@ -1,8 +1,8 @@
-import type { AppInfo } from '../api/server';
+import type { AppLinksDto } from '../api/generated';
 import { useAppInfo } from '../shared/app-info';
 import classes from './footer.module.css';
 
-const labels: [keyof AppInfo['links'], string][] = [
+const labels: [keyof AppLinksDto, string][] = [
   ['privacy', 'Privacy'],
   ['terms', 'Terms'],
   ['contact', 'Contact'],

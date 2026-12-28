@@ -6,7 +6,8 @@ import { ErrorPanel } from './error-panel';
 import classes from './states.module.css';
 
 interface Props<T> {
-  query: UseQueryResult<T>;
+  /** The generated client gives the errors the type of the answer, but what it throws is an `AppError`. */
+  query: UseQueryResult<T, unknown>;
   /** Skeletons in the shape of the content. */
   loading: ReactNode;
   /** The content. An empty list shows a `StatePanel` here. */

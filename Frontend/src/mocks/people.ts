@@ -1,4 +1,4 @@
-import type { User } from '../api/server';
+import type { User } from '../api/account';
 import type { Permission } from '../shared/permissions/texts';
 import { holding } from './permissions';
 

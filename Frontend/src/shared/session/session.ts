@@ -1,6 +1,6 @@
 import { type QueryClient, queryOptions } from '@tanstack/react-query';
 import { AppError } from '../../api/app-error';
-import { server, type User } from '../../api/server';
+import { account, type User } from '../../api/account';
 import type { Permission } from '../permissions/texts';
 
 export interface Session {
@@ -16,7 +16,7 @@ const sessionKey = 'session';
 export const sessionQuery = queryOptions({
   queryKey: [sessionKey],
   queryFn: async ({ signal, client }): Promise<Session> => {
-    const user = await server.me(signal);
+    const user = await account.me(signal);
     return user ? { user } : { user, left: hasLeft(client) };
   },
   staleTime: 60_000,
@@ -28,7 +28,7 @@ function hasLeft(client: QueryClient): boolean {
 
 export const signInMethodsQuery = queryOptions({
   queryKey: [publicData, 'sign-in-methods'],
-  queryFn: ({ signal }) => server.signInMethods(signal),
+  queryFn: ({ signal }) => account.signInMethods(signal),
 });
 
 /** Never ask for `SuperAdmin` as well: the list of an administrator already has every permission in it. */
@@ -62,7 +62,7 @@ export async function signOut(client: QueryClient): Promise<void> {
   // Before the request: another one can get its 401 earlier than this one its answer, and it does not know that the person wanted to leave.
   setLeft(client, true);
   try {
-    await server.signOut();
+    await account.signOut();
   } catch (error) {
     // The session had already ended.
     if (!(error instanceof AppError && error.kind === 'unauthorized')) {

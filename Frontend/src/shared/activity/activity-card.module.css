@@ -1,0 +1,85 @@
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--app-line);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+
+  @mixin hover {
+    border-color: var(--mantine-color-default-border);
+
+    & .title a {
+      text-decoration: underline;
+    }
+  }
+
+  &[data-canceled] .title {
+    text-decoration: line-through;
+  }
+}
+
+.texts {
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.25rem 0.5rem;
+  margin-bottom: 0.125rem;
+}
+
+.title {
+  min-width: 0;
+
+  & a {
+    color: inherit;
+    text-decoration: inherit;
+
+    /* The link reaches over the whole card. */
+    &::after {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      content: '';
+    }
+
+    &:focus-visible {
+      outline: none;
+
+      &::after {
+        border-radius: var(--mantine-radius-md);
+        outline: 2px solid var(--mantine-color-anchor);
+        outline-offset: 2px;
+      }
+    }
+  }
+}
+
+.time {
+  font-weight: 500;
+}
+
+.people {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.625rem;
+  margin-top: 0.5rem;
+}
+
+.faces {
+  display: flex;
+
+  & > * {
+    outline: 2px solid var(--mantine-color-body);
+  }
+
+  & > * + * {
+    margin-inline-start: -0.375rem;
+  }
+}

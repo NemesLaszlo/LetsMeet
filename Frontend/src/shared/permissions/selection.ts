@@ -1,4 +1,4 @@
-import type { OfferedPermission } from '../../api/server';
+import type { OfferedPermission } from '../../api/account';
 
 /** What somebody has who holds these permissions: all that they include too, and `Public`. In the order of the server. */
 export function withIncluded(offered: OfferedPermission[], held: string[]): string[] {

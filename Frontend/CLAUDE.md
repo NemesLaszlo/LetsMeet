@@ -14,6 +14,8 @@ Node `^24.15` or `>=26`. Run them in this folder.
 | `npm run dev:mocks` | the same without a backend: answers come from `mocks.ts`. `MOCKS` holds a scenario, such as `{"user":"sam"}` |
 | `npm run build` | production build in `dist/`; it must not print a warning |
 | `npm run typecheck`, `npm run lint`, `npm run format:check` | TypeScript, ESLint without a warning, Prettier (`npm run format` writes) |
+| `npm run api` | writes `src/api/generated/` from `../Backend/LetsMeet/openapi.json`, which the build of the backend writes |
+| `npm run api:check` | the same, and fails when that changed anything |
 | `npm test` | unit tests (Vitest, `*.test.ts(x)` next to the code) |
 | `npm run e2e` | Playwright at four sizes against `dist/`, so **build first**. With `SCREENSHOTS=<folder>` it also writes the pictures |
 
@@ -26,7 +28,7 @@ http://localhost:4230/e2e/parts/ shows every shared part on one page.
 
 | Path | What |
 | --- | --- |
-| `src/api/` | the way to the server. `server.ts` is written by hand until the generated client replaces it, see below |
+| `src/api/` | the way to the server. `generated/` is the client, which nobody edits by hand; `client-config.ts` makes every failure an `AppError`; `account.ts` holds the calls that are not in the contract yet |
 | `src/app/` | the frame: routes, who may open them, header, menus, `navigation.ts` |
 | `src/features/<name>/` | the pages, with `routes.tsx`, `mocks.ts` and tests of their own |
 | `src/shared/` | what more than one feature uses. `brand.ts` has the name and the start page, `paths.ts` every address |
@@ -71,21 +73,25 @@ who needs a change there, or a new shared part, asks for it instead of making it
 
 ## Add an area of data
 
-1. Use the generated client and its query options. Do not write a type or a `fetch` by hand.
-2. The first part of a query key is the area, such as `['activities', …]`. Only data that is the same for everybody, signed in or not,
-   starts with `publicData`. Everything else is thrown away when the person changes.
-3. Put answers into the `mocks.ts` of the feature. They start with `*/api/…`, and can read and change `world`.
+1. Use the generated client: `useQuery(activitiesGetOptions({ path: { id } }))` from `src/api/generated/@tanstack/react-query.gen.ts`, and
+   for a change the function itself, `activitiesJoin({ path: { id } })`. Do not write a type or a `fetch` by hand. The types say that an
+   error is the answer of the server, but what is thrown is always an `AppError`.
+2. The key of a query comes with its options. Only data that is the same for everybody, signed in or not, gets a key of its own that starts
+   with `publicData`. Everything else is thrown away when the person changes.
+3. Put answers into the `mocks.ts` of the feature with `answer<ActivitiesGetData, ActivitiesGetResponses>('get', '/api/activities/{id}', …)`.
+   The types refuse what the server does not have. Answers can read and change `world`.
 4. Show the data with `<QueryView query loading>`: it handles loading, errors with "Try again", offline and "not found". `loading` gets
    skeletons in the shape of the content, and an empty list shows a `<StatePanel>` with the next step.
 5. Filters, tabs and page numbers live in the address (`useSearchParams`, `usePageNumber`), so a reload and the back button work.
-6. After a change, `invalidateQueries` the keys that show it. Closing a report also invalidates `openReportsQuery`.
+6. After a change, `reload(client, 'activitiesGet', 'activitiesList')` names the operations whose answers are different now. Closing a report
+   also changes `moderationGetSummary`.
 7. Test the page in its four states, with `broken: [{ path: '/api/…', how: 500 }]`, `'offline'` and `'hang'` in the scenario.
 
 ## Add a permission
 
 The server says which permissions there are, what each one includes and which ones a person has. The frontend has only their texts.
 
-1. The server comes first: the value in its enum and its line in `PermissionTree`. Until the generated client is there, add it to
+1. The server comes first: the value in its enum and its line in `PermissionTree`. Until the contract has their list, add it to
    `src/mocks/permissions.ts` too, with everything that it includes.
 2. Give it an entry in `src/shared/permissions/texts.ts`: its group, a short name, and one sentence that says what somebody with it can do.
    It is in the table of permissions then, and `Permission` knows its name. A test fails when a permission has no text.
@@ -114,6 +120,10 @@ Hiding something is only for the eyes. The server refuses everybody without the 
 | `DatePicker`, `DateTimePicker`, `TimePicker` of `@mantine/dates` | the theme gives them their sizes, names and AM/PM. Import them in the page that needs them, because they are large |
 | `<PermissionMatrix offered value onChange>` | the table of permissions with checkboxes, cards where it is narrow. `offered` is the list of the server. In a `<Dialog>` give the dialog `size="xl"` |
 | `<Badge tone>`, `<MemberAvatar>`, `<CategoryPicture>` | the one badge, the photo or first letters of a member, the drawing of a category |
+| `<MemberCard member note action>`, `<FollowButton>` | a member in a list, and following them. The button changes at once and back when it fails; it is not there for oneself |
+| `<ActivityCard activity withDay>` | an activity in a list, with the time of the reader and the one of the place |
+| `activity/time.ts` | every day and hour, always for a time zone that is named. No `toLocaleString` anywhere else |
+| `<ReportButton kind targetId name>`, `<ReportDialog>` | tells the moderators about something. Not for what is one's own |
 | `useUser()`, `hasPermission(user, permission)` | who is signed in and what they may do. Everybody has `Public`, an administrator has all |
 
 ## Rules that are easy to break
@@ -142,11 +152,13 @@ Hiding something is only for the eyes. The server refuses everybody without the 
 - No controls of the browser and no stars at labels. A field that may stay empty says "(optional)".
 - American spelling. Say what happened and what to do next. Pictures of people are drawn, never photos.
 
-## Until the server has its contract
+## Until the contract is complete
 
-`src/api/server.ts` is the one place that the generated client replaces. It holds the calls of the frame and of the sign-in page, written after
-the plan and the account library, and nothing has checked them against a server. `src/api/request.ts` shows the two rules that the generated
-client has to get: no answer is the error `offline`, and a refused one goes through `errorFromAnswer`. With the client, take the names of the
-permissions from it: `satisfies Record<…>` in `texts.ts` then finds a missing text while compiling.
+The endpoints of accounts, users and administration are not in `openapi.json` yet. `src/api/account.ts` has the calls of the sign-in page by
+hand, after the account library, and nothing has checked them against a server. When the contract has them, that file goes away and its callers
+use the generated client. The list of all permissions is not there either, so a test compares `texts.ts` with `src/mocks/permissions.ts`.
+
+The comments are inside the page of an activity, but a feature of their own: `src/features/comments/comments-section.tsx` is shown at the
+`<Outlet>` of that page, which gives it the activity.
 
 Pages that show "Not built yet" have their address, title and navigation already. `NotBuiltYet` goes away with the last one.

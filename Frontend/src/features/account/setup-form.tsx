@@ -2,7 +2,7 @@ import { TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { useQueryClient } from '@tanstack/react-query';
 import { AppError } from '../../api/app-error';
-import { server } from '../../api/server';
+import { account } from '../../api/account';
 import { Form } from '../../shared/form/form';
 import { PasswordField } from '../../shared/form/password-field';
 import {
@@ -40,7 +40,7 @@ export function SetupForm() {
       fieldOfCode={{ UserNameTaken: 'userName' }}
       send={async ({ userName, email, password }) => {
         try {
-          await server.setUp({ userName: userName.trim(), email: email.trim() || null, password });
+          await account.setUp({ userName: userName.trim(), email: email.trim() || null, password });
         } catch (error) {
           const { setupOpen } = await client.fetchQuery({ ...signInMethodsQuery, staleTime: 0 });
           if (setupOpen) throw error;

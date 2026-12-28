@@ -12,7 +12,7 @@ import {
   IconUserCog,
   IconUsers,
 } from '@tabler/icons-react';
-import type { User } from '../api/server';
+import type { User } from '../api/account';
 import { paths } from '../shared/paths';
 import type { Permission } from '../shared/permissions/texts';
 import { hasPermission } from '../shared/session/session';

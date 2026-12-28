@@ -1,7 +1,7 @@
 import { TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { useQueryClient } from '@tanstack/react-query';
-import { server } from '../../api/server';
+import { account } from '../../api/account';
 import { Form } from '../../shared/form/form';
 import { PasswordField } from '../../shared/form/password-field';
 import { required } from '../../shared/form/rules';
@@ -27,8 +27,8 @@ export function PasswordForm({ source }: { source: AccountSource }) {
       fieldOfCode={{ WrongPassword: 'password' }}
       send={async (credentials) => {
         await (source === 'local'
-          ? server.signIn(credentials)
-          : server.signInWithDirectory(credentials));
+          ? account.signIn(credentials)
+          : account.signInWithDirectory(credentials));
         await startSession(client);
       }}
     >

@@ -35,13 +35,13 @@ export function createHandlers(scenario: Scenario = {}): RequestHandler[] {
       http.all(`*${path}*`, async () => {
         if (how === 'hang') await delay('infinite');
         if (typeof how !== 'number') return HttpResponse.error();
-        return refuse(how, 'General', 'This is a test.');
+        return refuse(how, 'Unexpected', 'This is a test.');
       }),
     ),
     ...accountMocks(world),
     // Everything below needs a signed-in user.
     http.all('*/api/*', () =>
-      world.user ? undefined : refuse(401, 'NotSignedIn', 'Please sign in.'),
+      world.user ? undefined : refuse(401, 'LoginRequired', 'Please sign in.'),
     ),
     ...memberMocks(world),
     ...photoMocks(world),

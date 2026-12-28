@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { photoAddress } from '../api/server';
+import { photoAddress } from './photo-address';
 import classes from './member-avatar.module.css';
 
 interface Props {

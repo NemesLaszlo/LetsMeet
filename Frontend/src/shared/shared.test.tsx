@@ -8,7 +8,7 @@ import { show } from '../mocks/render';
 import { confirm } from './confirm';
 import { DataTable } from './data-table';
 import { Form } from './form/form';
-import { MemberAvatar } from './member-avatar';
+import { MemberAvatar } from './member/member-avatar';
 import { Pager } from './pager';
 import { QueryView } from './states/query-view';
 import { useAction } from './use-action';

@@ -188,6 +188,10 @@ export const colorVariables: CSSVariablesResolver = () => ({
     '--mantine-color-placeholder': '#92969d',
     '--mantine-color-anchor': navy[3],
     '--mantine-color-error': red[3],
+    // Mantine makes them nearly black.
+    '--mantine-color-navy-light': '#2d3557',
+    '--mantine-color-navy-light-hover': '#353f67',
+    '--mantine-color-navy-light-color': navy[1],
     '--mantine-color-default': '#2c2e32',
     '--mantine-color-default-hover': '#36383d',
     '--mantine-color-default-border': '#4a4d53',

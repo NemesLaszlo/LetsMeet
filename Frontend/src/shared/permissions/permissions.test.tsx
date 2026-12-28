@@ -1,9 +1,10 @@
 import { screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import type { OfferedPermission } from '../../api/server';
+import type { OfferedPermission } from '../../api/account';
 import { offeredPermissions } from '../../mocks/permissions';
 import { show } from '../../mocks/render';
+import contract from '../../../../Backend/LetsMeet/openapi.json';
 import { PermissionMatrix } from './permission-matrix';
 import { change, withIncluded } from './selection';
 import { permissionTexts } from './texts';
@@ -16,6 +17,14 @@ it('every permission of the server has a name and a sentence, and no text is lef
     expect(name).not.toBe('');
     expect(allows).toMatch(/\.$/);
   }
+});
+
+it('every permission that the contract asks for has a text', () => {
+  // The contract has no list of all permissions, only the one that each operation needs.
+  const needed = JSON.stringify(contract.paths).matchAll(/"x-permission":"(\w+)"/g);
+  const names = new Set([...needed].map(([, name]) => name));
+  expect(names.size).toBeGreaterThan(1);
+  for (const name of names) expect(Object.keys(permissionTexts)).toContain(name);
 });
 
 describe('what is ticked', () => {

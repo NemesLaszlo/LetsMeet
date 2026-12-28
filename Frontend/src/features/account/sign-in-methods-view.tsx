@@ -1,7 +1,7 @@
 import { Anchor, Button, Divider, SegmentedControl, Stack, Text } from '@mantine/core';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { signInAddress, type SignInMethods } from '../../api/server';
+import { signInAddress, type SignInMethods } from '../../api/account';
 import { useAppInfo } from '../../shared/app-info';
 import { paths } from '../../shared/paths';
 import classes from './account.module.css';

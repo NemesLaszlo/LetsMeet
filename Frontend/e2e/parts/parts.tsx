@@ -22,6 +22,8 @@ import { useForm } from '@mantine/form';
 import { IconCalendarOff } from '@tabler/icons-react';
 import { type ReactNode, useState } from 'react';
 import { AppError } from '../../src/api/app-error';
+import type { ActivitySummaryDto, MemberCardDto } from '../../src/api/generated';
+import { ActivityCard } from '../../src/shared/activity/activity-card';
 import { Badge } from '../../src/shared/badge';
 import { categories } from '../../src/shared/category/categories';
 import { CategoryPicture } from '../../src/shared/category/category-picture';
@@ -29,13 +31,17 @@ import { confirm } from '../../src/shared/confirm';
 import { DataTable } from '../../src/shared/data-table';
 import { Dialog } from '../../src/shared/dialog';
 import { Form } from '../../src/shared/form/form';
-import { maxLength, required, rules } from '../../src/shared/form/rules';
 import { PasswordField } from '../../src/shared/form/password-field';
-import { MemberAvatar } from '../../src/shared/member-avatar';
+import { maxLength, required, rules } from '../../src/shared/form/rules';
+import { FollowButton } from '../../src/shared/member/follow-button';
+import { MemberAvatar } from '../../src/shared/member/member-avatar';
+import { MemberCard } from '../../src/shared/member/member-card';
 import { Page } from '../../src/shared/page';
 import { Pager } from '../../src/shared/pager';
 import { PermissionMatrix } from '../../src/shared/permissions/permission-matrix';
 import { permissionTexts } from '../../src/shared/permissions/texts';
+import { ReportButton } from '../../src/shared/report-dialog';
+import { UserContext } from '../../src/shared/session/user-context';
 import { ErrorPanel } from '../../src/shared/states/error-panel';
 import { StatePanel } from '../../src/shared/states/state-panel';
 import { toasts } from '../../src/shared/toasts';
@@ -113,6 +119,11 @@ export function Parts() {
               )}
             />
             <Pager total={42} pageSize={20} />
+          </Section>
+          <Section title="Activities and members">
+            <UserContext value={reader}>
+              <Cards />
+            </UserContext>
           </Section>
           <Section title="Permissions">
             <Permissions />
@@ -241,6 +252,64 @@ const offered = permissions.map((name) => {
   if (name === 'UserAdmin') return { name, includes: ['Public', 'UserReader'] };
   return { name, includes: name === 'Public' ? [] : ['Public'] };
 });
+
+const [ava, tom, mia] = rows.map(({ name, photo }): MemberCardDto => ({
+  id: name,
+  userName: name,
+  displayName: name,
+  mainPhotoId: photo,
+})) as [MemberCardDto, MemberCardDto, MemberCardDto];
+const reader = { ...ava, email: null, emailConfirmed: false, permissions: ['Public'] };
+const museum: ActivitySummaryDto = {
+  id: '1',
+  title: 'Museum night',
+  excerpt: '',
+  category: 'Culture',
+  city: 'Budapest',
+  venue: 'National Museum, main entrance',
+  startsAt: '2031-01-14T17:00:00Z',
+  timeZone: 'Europe/Budapest',
+  canceled: false,
+  host: tom,
+  attendeeCount: 12,
+  attendees: [tom, ava, mia],
+  isGoing: true,
+  isHost: false,
+};
+
+function Cards() {
+  return (
+    <>
+      <SimpleGrid cols={{ base: 1, md: 2 }}>
+        <ActivityCard activity={museum} withDay />
+        <ActivityCard
+          activity={{
+            ...museum,
+            title: 'A walk over the Brooklyn Bridge with a long breakfast on the other side of it',
+            category: 'Travel',
+            city: 'New York',
+            venue: 'City Hall Park',
+            timeZone: 'America/New_York',
+            host: ava,
+            isHost: true,
+          }}
+          withDay
+        />
+        <ActivityCard
+          activity={{ ...museum, category: 'Film', canceled: true, attendeeCount: 1, host: mia }}
+        />
+      </SimpleGrid>
+      <Paper px="md" py="xs">
+        <MemberCard member={ava} note="Host" />
+        <MemberCard member={tom} action={<FollowButton member={tom} isFollowing={false} />} />
+        <MemberCard member={mia} action={<FollowButton member={mia} isFollowing />} />
+      </Paper>
+      <Group>
+        <ReportButton kind="Activity" targetId="1" name="this activity" />
+      </Group>
+    </>
+  );
+}
 
 function Permissions() {
   const [value, setValue] = useState(['AuditReader']);

@@ -1,4 +1,4 @@
-import type { OfferedPermission } from '../api/server';
+import type { OfferedPermission } from '../api/account';
 import type { Permission } from '../shared/permissions/texts';
 
 const others: OfferedPermission[] = [

@@ -4,6 +4,7 @@ import { ownAccountRoutes } from '../features/account/own/routes';
 import { activityRoutes } from '../features/activities/routes';
 import { adminRoutes } from '../features/admin/routes';
 import { userRoutes } from '../features/admin/users/routes';
+import { commentRoutes } from '../features/comments/routes';
 import { memberRoutes } from '../features/members/routes';
 import { moderationRoutes } from '../features/moderation/routes';
 import { startPage } from '../shared/brand';
@@ -35,7 +36,7 @@ export const routes: RouteObject[] = [
             element: <Shell />,
             children: inFrame([
               { path: '/', element: <Navigate replace to={startPage} /> },
-              ...activityRoutes,
+              ...activityRoutes(commentRoutes),
               ...memberRoutes,
               ...ownAccountRoutes,
               {

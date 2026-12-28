@@ -45,6 +45,8 @@ export default defineConfig(({ mode }) => {
       include: ['src/**/*.test.{ts,tsx}', 'eslint.config.test.ts'],
       setupFiles: './src/mocks/test-setup.ts',
       restoreMocks: true,
+      // The zone of the browser tests too. A computer in another one must not change what the tests see.
+      env: { TZ: 'Europe/Budapest' },
       // The tests start the whole application, which takes long on a busy computer.
       testTimeout: 30_000,
     },

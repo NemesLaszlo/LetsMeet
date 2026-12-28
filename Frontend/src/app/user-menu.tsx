@@ -8,9 +8,9 @@ import {
 import { IconCalendarEvent, IconCheck, IconLogout } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
-import { server } from '../api/server';
+import { membersGetOwnOptions } from '../api/generated/@tanstack/react-query.gen';
 import { Badge } from '../shared/badge';
-import { MemberAvatar } from '../shared/member-avatar';
+import { MemberAvatar } from '../shared/member/member-avatar';
 import { useOpenReports } from '../shared/open-reports';
 import { paths } from '../shared/paths';
 import { signOut } from '../shared/session/session';
@@ -31,10 +31,7 @@ export function UserMenu() {
   const client = useQueryClient();
   const openReports = useOpenReports();
   const { colorScheme, setColorScheme } = useMantineColorScheme();
-  const { data: photoId } = useQuery({
-    queryKey: ['members', 'me', 'photo'],
-    queryFn: ({ signal }) => server.ownPhotoId(signal),
-  });
+  const { data: member } = useQuery(membersGetOwnOptions());
   const leaving = useAction(() => signOut(client));
   const label = `Menu of ${user.displayName}${openReports ? `, ${openReports} open reports` : ''}`;
 
@@ -43,7 +40,7 @@ export function UserMenu() {
       <Menu.Target>
         <UnstyledButton className={classes.trigger} aria-label={label}>
           <Indicator disabled={!openReports} color="teal.5" size={12} offset={5} withBorder>
-            <MemberAvatar name={user.displayName} photoId={photoId} size={36} />
+            <MemberAvatar name={user.displayName} photoId={member?.mainPhotoId} size={36} />
           </Indicator>
         </UnstyledButton>
       </Menu.Target>

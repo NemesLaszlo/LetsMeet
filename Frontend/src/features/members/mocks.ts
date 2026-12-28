@@ -1,12 +1,41 @@
 import type { RequestHandler } from 'msw';
-import { http, HttpResponse } from 'msw/http';
+import type {
+  FollowsFollowData,
+  FollowsFollowResponses,
+  FollowsUnfollowData,
+  FollowsUnfollowResponses,
+  MembersGetOwnData,
+  MembersGetOwnResponses,
+} from '../../api/generated';
+import { answer } from '../../mocks/answers';
 import type { World } from '../../mocks/handlers';
 
 export function memberMocks(world: World): RequestHandler[] {
   return [
-    http.get('*/api/members/me', () => {
+    answer<MembersGetOwnData, MembersGetOwnResponses>('get', '/api/members/me', () => {
       const { id, userName, displayName, mainPhotoId } = world.user!;
-      return HttpResponse.json({ id, userName, displayName, mainPhotoId });
+      return {
+        id,
+        userName,
+        displayName,
+        mainPhotoId,
+        bio: '',
+        photos: [],
+        followerCount: 0,
+        followingCount: 0,
+        isFollowing: false,
+        notifyByEmail: true,
+      };
     }),
+    answer<FollowsFollowData, FollowsFollowResponses>(
+      'put',
+      '/api/members/{id}/follow',
+      () => undefined,
+    ),
+    answer<FollowsUnfollowData, FollowsUnfollowResponses>(
+      'delete',
+      '/api/members/{id}/follow',
+      () => undefined,
+    ),
   ];
 }

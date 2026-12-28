@@ -1,8 +1,9 @@
-import { type Category, categoryPictures } from './categories';
+import type { ActivityCategory } from '../../api/generated';
+import { categoryPictures } from './categories';
 import classes from './category-picture.module.css';
 
 interface Props {
-  category: Category;
+  category: ActivityCategory;
   /** `band` over the title of an activity, `tile` in a list. */
   shape: 'band' | 'tile';
 }

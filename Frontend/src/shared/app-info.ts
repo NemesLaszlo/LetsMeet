@@ -1,19 +1,29 @@
 import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { type AppInfo, server } from '../api/server';
+import { appGetInfo, type AppInfoDto } from '../api/generated';
 import { defaultName } from './brand';
 import { publicData } from './session/session';
 
 const appInfoQuery = queryOptions({
   queryKey: [publicData, 'app-info'],
-  queryFn: ({ signal }) => server.appInfo(signal),
+  queryFn: async ({ signal }) => (await appGetInfo({ signal })).data,
   staleTime: 5 * 60_000,
 });
 
-const fallback: AppInfo = { name: defaultName, logo: null, links: {}, version: '', demo: false };
+const fallback: AppInfoDto = {
+  name: defaultName,
+  logo: null,
+  links: { privacy: null, terms: null, contact: null },
+  version: '',
+  demo: false,
+  mail: false,
+  comments: { transports: [] },
+  // Not known yet, so the server says what is too much.
+  photos: { maxUploadBytes: Infinity, maxPhotos: Infinity },
+};
 
-/** Name, logo, links and version. Never waits: until the server has answered, it is LetsMeet with its own logo. */
-export function useAppInfo(): AppInfo {
+/** Name, logo, links, version, and what the server allows. Never waits: until the server has answered, it is LetsMeet with its own logo. */
+export function useAppInfo(): AppInfoDto {
   return useQuery(appInfoQuery).data ?? fallback;
 }
 
