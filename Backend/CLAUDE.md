@@ -20,14 +20,14 @@ The tests in `LetsMeet.Tests/Live/` need real servers; `compose.yaml` there star
 | `Common/` | What more than one project needs: error codes, permissions, limits and settings, contracts between the features, the data folder. No project of ours below it |
 | `Database/` | `AppDb` with all tables, a class and a folder of migrations for each engine |
 | `Services.App/` | Health checks, `/api/app`, claims of scheduled jobs |
-| `Services.FileStorage/` | `IFileStore`: files in a folder or in one of six other stores |
+| `Services.FileStorage/` | `IFileStore`: files in a folder or in one of six other stores, with the packages of [Cloud.File.Storage.Manager](https://github.com/NemesLaszlo/Cloud.File.Storage.Manager) |
 | `Services.Email/` | `IEmailSender`: mail over SMTP. The mails about activities, which wait in a table until a job sends them |
 | `Services.Members/` | The pages of the members, who sees whom, followers, photos, the download of one's own data |
 | `Services.Activities/` | Activities, attending them, time zones. Uses the members |
 | `Services.Comments/` | Comments and their hub. Uses the activities |
 | `Services.Moderation/` | Reports and the moderators. Uses the three above, which know nothing about reports |
 | `Services.DemoData/` | Invented members and activities |
-| `submodules/` | CommonLibraries and Cloud.File.Storage.Manager. Never edit them here. The empty files next to them keep our build settings out |
+| `submodules/` | CommonLibraries. Never edit it here |
 
 ## Folders of a project
 

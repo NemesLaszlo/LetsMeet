@@ -49,8 +49,8 @@ You also need Git, to get the source code. It is a program that copies a project
 git clone --recurse-submodules https://github.com/NemesLaszlo/LetsMeet.git
 ```
 
-This makes a folder `LetsMeet`. With `--recurse-submodules` you also get two libraries that LetsMeet is built with. If you forgot it, run this in the
-folder:
+This makes a folder `LetsMeet`. With `--recurse-submodules` you also get CommonLibraries, which LetsMeet is built with. If you forgot it, run this
+in the folder:
 
 ```bash
 git submodule update --init
