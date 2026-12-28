@@ -90,7 +90,8 @@ public static class Errors
     public static AppException PhotoNotAPicture() => badRequest(ErrorCode.PhotoNotAPicture, "The file is no JPEG, PNG or WebP picture.");
 
     /// <summary>More than <see cref="PhotoLimits.MaxPixels"/>.</summary>
-    public static AppException PhotoTooManyPixels() => badRequest(ErrorCode.PhotoTooManyPixels, "The picture has too many pixels.");
+    public static AppException PhotoTooManyPixels() => badRequest(ErrorCode.PhotoTooManyPixels,
+        $"The picture has more than {PhotoLimits.MaxPixels / 1_000_000} million pixels. Make it smaller, for example 2560 pixels on its longer side.");
 
     /// <summary>The square is not inside the picture, or smaller than <see cref="PhotoLimits.MinCropSize"/>.</summary>
     public static AppException PhotoCropInvalid() => badRequest(ErrorCode.PhotoCropInvalid, "The square does not fit the picture.");

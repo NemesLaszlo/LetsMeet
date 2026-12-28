@@ -21,6 +21,9 @@ public static class PhotoLimits
     /// <summary>How many pictures a server unpacks at once.</summary>
     public const int AtOnce = 2;
 
-    /// <summary>How long another one waits for its turn. After that the answer is <see cref="ErrorCode.ServerBusy"/>.</summary>
+    /// <summary>How many more can wait for their turn. The next one gets the answer <see cref="ErrorCode.ServerBusy"/> at once.</summary>
+    public const int Waiting = 6;
+
+    /// <summary>How long one waits. After that the answer is <see cref="ErrorCode.ServerBusy"/> too.</summary>
     public static readonly TimeSpan MaxWait = TimeSpan.FromSeconds(5);
 }

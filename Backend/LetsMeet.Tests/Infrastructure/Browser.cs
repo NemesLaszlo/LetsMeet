@@ -12,6 +12,12 @@ internal sealed record Browser(Guid Id, HttpClient Client, TestApp Server)
     public async Task<string> SendAsync(string method, string path, object? body = null)
     {
         using var request = new HttpRequestMessage(new HttpMethod(method), path) { Content = body == null ? null : JsonContent.Create(body) };
+        return await SendAsync(request);
+    }
+
+    /// <inheritdoc cref="SendAsync(string, string, object?)"/>
+    public async Task<string> SendAsync(HttpRequestMessage request)
+    {
         using var response = await Client.SendAsync(request);
         if (response.IsSuccessStatusCode)
             return $"{(int)response.StatusCode}";

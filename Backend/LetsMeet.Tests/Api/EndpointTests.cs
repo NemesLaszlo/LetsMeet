@@ -1,10 +1,10 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Text;
 using LetsMeet.Common.Authorization;
 using LetsMeet.Common.Services.Accounts;
 using LetsMeet.Database;
 using LetsMeet.Tests.Infrastructure;
+using LetsMeet.Tests.Photos;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace LetsMeet.Tests.Api;
@@ -112,8 +112,6 @@ public sealed class EndpointTests
             return null;
         if (body != EndpointTable.Picture)
             return new StringContent(body, Encoding.UTF8, "application/json");
-        var file = new ByteArrayContent(Encoding.UTF8.GetBytes(body));
-        file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
-        return new MultipartFormDataContent { { file, "file", "me.png" }, { new StringContent("0"), "cropX" } };
+        return PhotoCalls.Form();
     }
 }

@@ -92,13 +92,21 @@ calls them. The solution shows the projects in the same order: Common, Services,
   another row before it: two requests that wait for each other end in an error.
 - **Comments** have numbers: each new and each removed one takes the next `CommentSequence` of its activity, under the lock above. Every read takes the
   counter first and answers only up to it, so a page that asks for the changes after its last number misses nothing.
+- **Changes of the photos of a member:** the same with `PhotoLock` and the row of the member, so the number of photos stays below its limit and there is a
+  main photo whenever there is a photo. Whoever deletes a photo calls `IPhotoRemoval`, also in a transaction of their own, and after the commit `IFileCleaner`.
 - **Messages to open pages:** the hub only sends. Store first, send after the commit through `ICommentSender`, which waits two seconds at most and never
   fails. A message can get lost, so there has to be a request that brings the same.
 - **Scheduled jobs:** an `IHostedJob` of CommonLibraries runs on every server. Its `Run` calls `IJobRunService.RunOnceAsync`, which lets one server
   work in each interval. The first claim makes the row of the job. A run whose server dies is not repeated, so a job looks for everything that is left, not for "since the last run".
+  A job that does no harm when it runs twice needs no claim, such as `FileCleanupJob`.
 - **Files:** `IFileStore.SaveAsync` returns the key for the database. A stored file never changes. Files that go together, such as the sizes of
   a photo, get a folder of their own and names from the caller; `DeleteFolderAsync` deletes them all, also when it is repeated. Controllers check who may see it and then
   `return await this.SendFileAsync(files, key, contentType, cancelToken)`. The content type is found out by us, never taken from the uploader.
+  Files are stored before their row and deleted after it. A folder that has to go gets a row in `FileCleanup` in the same transaction, and the job
+  `FileCleanup` deletes every hour what a request could not.
+- **Pictures** go through `IPictureProcessor` before they are stored. It paints them anew, so nothing hidden in a file reaches the store. Two are open at
+  once on a server, and the others wait or get the answer `ServerBusy`.
+- **Uploads** have a filter that refuses them before the file arrives, such as `PhotoUploadFilter`. `[RequestSizeLimit]` breaks the connection instead.
 - **Mail:** `IEmailSender.IsEnabled` is false without a mail server, and every page that needs mail has another way then.
 - **Readiness:** `AddReadyCheck` only for what a server can do nothing without, which is the database. Everything else that servers share is
   added with `AddOptionalReadyCheck`: if it took a server out, it would take all of them out at once.

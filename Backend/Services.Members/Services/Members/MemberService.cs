@@ -37,7 +37,7 @@ internal sealed class MemberService(IMembersDbContext db, IMemberVisibility memb
     {
         if (!await updateAsync())
         {
-            await accounts.SaveForAsync(id, () => addRowAsync(id, cancelToken), cancelToken);
+            await accounts.SaveForAsync(id, () => db.AddRowAsync(id, cancelToken), cancelToken);
             await updateAsync();
         }
         return await GetOwnAsync(id, cancelToken);
@@ -45,22 +45,6 @@ internal sealed class MemberService(IMembersDbContext db, IMemberVisibility memb
         async Task<bool> updateAsync() => await db.Members.Where(m => m.Id == id).ExecuteUpdateAsync(m => m
             .SetProperty(x => x.Bio, input.Bio.Trim())
             .SetProperty(x => x.NotifyByEmail, input.NotifyByEmail), cancelToken) > 0;
-    }
-
-    // A row with nothing but the defaults means the same as none, so it does no harm when the request ends right after it.
-    private async Task addRowAsync(Guid id, CancellationToken cancelToken)
-    {
-        db.Members.Add(new Member { Id = id });
-        try
-        {
-            await db.SaveChangesAsync(cancelToken);
-        }
-        catch (DbUpdateException)
-        {
-            // Another request of the same member can have made it a moment ago.
-            if (!await db.Members.AnyAsync(m => m.Id == id, cancelToken))
-                throw;
-        }
     }
 
     // Without a row the defaults of the class hold.

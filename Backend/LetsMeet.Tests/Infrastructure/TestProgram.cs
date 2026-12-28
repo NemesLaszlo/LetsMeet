@@ -5,7 +5,8 @@ namespace LetsMeet.Tests.Infrastructure;
 /// <summary>Runs the program as a process of its own, as people do.</summary>
 public static class TestProgram
 {
-    private static readonly TimeSpan limit = TimeSpan.FromSeconds(60);
+    // Only for a program that hangs. Publishing the application takes minutes on a slow computer that does something else as well.
+    private static readonly TimeSpan limit = TimeSpan.FromMinutes(5);
 
     /// <summary>Runs until the program ends, or until it has written a line that contains <paramref name="until"/>.</summary>
     public static async Task<(int ExitCode, string Output)> RunAsync(string folder, IEnumerable<string> arguments, string? until = null)
