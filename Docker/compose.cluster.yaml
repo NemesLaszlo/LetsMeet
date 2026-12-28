@@ -32,6 +32,8 @@ x-server: &server
     FileStorage__Minio__AccessKey: letsmeet
     FileStorage__Minio__SecretKey: only-for-trying
     FileStorage__Minio__Bucket: letsmeet
+    # The address of the proxy. The links in mails begin with it.
+    HttpSettings__PublicUrl: http://localhost:5310
     # The mail catcher. It has no encryption.
     EmailSettings__Host: mail
     EmailSettings__Port: "1025"
