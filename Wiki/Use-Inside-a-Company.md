@@ -29,8 +29,8 @@ A club that has its own Microsoft 365 or Google Workspace can follow it too.
 
    With one of the last three, also set `AllowNewUsers` to `true`. Otherwise nobody gets an account at the first sign-in.
 4. **Decide who looks after it.** With a directory, make two groups there, for example "LetsMeet Admins" and "LetsMeet Moderators", and name them in
-   `RoleGroups`. With Microsoft, Google or Okta, groups do not become roles. An administrator gives the roles on the page "Users", see
-   [Users and roles](Users-and-Roles.md).
+   `PermissionGroups`. With Microsoft, Google or Okta, groups give nothing. An administrator gives the permissions on the page "Users", see
+   [Permissions](Permissions.md).
 5. **Enter the mail server of the company**, see [Email](Email.md). Then people with a confirmed address hear when an activity
    is canceled or moved.
 6. **Give LetsMeet its address**, `HttpSettings:PublicUrl`, and name the proxy in front of it, if there is one, see
@@ -52,8 +52,8 @@ LoginSettings__Directory__Host=dc1.example.com
 LoginSettings__Directory__LdapRoot=OU=Staff,DC=example,DC=com
 LoginSettings__Directory__User=EXAMPLE\letsmeet-reader
 LoginSettings__Directory__Password=...
-LoginSettings__Directory__RoleGroups__Admin__0=CN=LetsMeet Admins,OU=Groups,DC=example,DC=com
-LoginSettings__Directory__RoleGroups__Moderator__0=CN=LetsMeet Moderators,OU=Groups,DC=example,DC=com
+LoginSettings__Directory__PermissionGroups__SuperAdmin__0=CN=LetsMeet Admins,OU=Groups,DC=example,DC=com
+LoginSettings__Directory__PermissionGroups__Moderator__0=CN=LetsMeet Moderators,OU=Groups,DC=example,DC=com
 
 EmailSettings__Host=smtp.example.com
 EmailSettings__User=letsmeet
@@ -84,7 +84,7 @@ Usually the person is disabled in the directory, at Microsoft, at Google or at O
 | Open pages | with a directory, the session ends within 15 minutes. With a provider it can last until 12 hours after the last sign-in, because a provider does not tell LetsMeet |
 | The person's activities, page and comments | **stay as they are.** LetsMeet cannot know whether they should go |
 
-So somebody has to decide about the rest. An administrator opens the page Administration > Users and does one of these:
+So somebody has to decide about the rest. Somebody with the permission "Manage users" opens the page Administration > Users and does one of these:
 
 | | Activities that are still to come |
 |---|---|

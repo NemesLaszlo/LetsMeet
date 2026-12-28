@@ -42,8 +42,8 @@ that it no longer exists. LetsMeet keeps no copy of how it was at the time of th
 
 When several people have reported the same thing, all these reports are closed together. A closed report stays closed.
 
-For a reported member there is no "Removed". A moderator can clear the text on the member's page. If the person has to go, an administrator disables
-or deletes the account, see [Users and roles](Users-and-Roles.md#disable-or-delete-an-account).
+For a reported member there is no "Removed". A moderator can clear the text on the member's page. If the person has to go, somebody with the
+permission "Manage users" disables or deletes the account, see [Permissions](Permissions.md#disable-or-delete-an-account).
 
 LetsMeet tells nobody how a report ended, neither the person who made it nor the one it is about. When an activity that is still to come is deleted,
 the people who wanted to go get a mail, but it does not speak of a report.
@@ -51,20 +51,22 @@ the people who wanted to go get a mail, but it does not speak of a report.
 ## What moderators cannot do
 
 - change what somebody has written. They can only delete it
-- disable an account or give roles
-- open the pages of the administrators, such as the users with their email addresses, the audit and the log files
+- disable an account or give permissions
+- open the pages of the administration, such as the users with their email addresses, the audit and the log files
 
-They can also delete an activity, a comment or a photo directly, without a report.
+The last two need permissions of their own. One person can hold several, see [Permissions](Permissions.md).
+
+Moderators can also delete an activity, a comment or a photo directly, without a report.
 
 ## Set it up
 
-There is nothing to switch on. Somebody needs the role:
+There is nothing to switch on. Somebody needs the permission "Moderator":
 
 - An administrator gives it on the page Administration > Users, or
-- a group of the company directory gives it, with `LoginSettings:Directory:RoleGroups:Moderator`, see
+- a group of the company directory gives it, with `LoginSettings:Directory:PermissionGroups:Moderator`, see
   [Company directory](Sign-In.md#company-directory-active-directory-or-ldap).
 
-Administrators can do everything that moderators can. With a few people, no moderator is needed.
+Administrators can do everything that moderators can. With a few people, nobody else needs the permission.
 
 LetsMeet sends no mail about a new report. So agree on who looks at the page, and how often.
 
@@ -73,13 +75,14 @@ LetsMeet sends no mail about a new report. So agree on who looks at the page, an
 1. Report a comment with an ordinary account.
 2. Sign in as a moderator. The number next to "Moderation" is one higher.
 3. Open the report and choose "Removed". The comment disappears for everybody, also on pages that are open.
-4. As an administrator, open Administration > Audit. There is an entry for the removed comment and one for the closed report.
+4. Open Administration > Audit as an administrator, or with the permission "Audit". There is an entry for the removed comment and one for the closed
+   report.
 
 ## In detail
 
 ### What is written down
 
-What a moderator does to other people's things is in the audit, which only administrators see:
+What a moderator does to other people's things is in the audit. Administrators see it, and people with the permission "Audit":
 
 | Entry | When |
 |---|---|

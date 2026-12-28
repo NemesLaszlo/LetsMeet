@@ -40,7 +40,7 @@ data folder, which holds nothing of value yet, and start again where nobody else
 | Who may create an account? As shipped, everybody who can open the page. | [Name and password](Sign-In.md#name-and-password) |
 | Should people use their office account, Microsoft, Google or Okta? | [Sign-in](Sign-In.md) |
 | Should LetsMeet send mails? | [Email](Email.md) |
-| Who helps you? Give a second person the role of administrator, so that one is left when you are away. | [Users and roles](Users-and-Roles.md) |
+| Who helps you? Give a second person the permission "Administrator", so that one is left when you are away. Others get only what they need. | [Permissions](Permissions.md) |
 | Which name, which logo, and where is your privacy text? | the page Administration > Settings |
 | How do I make a copy of the data? | [Databases](Databases.md#what-to-save) and [File stores](File-Stores.md#what-to-save) |
 
@@ -59,7 +59,7 @@ Nobody can register, and a sign-in with the company directory or a provider crea
 |---|---|
 | Name and password is on, as shipped | whoever sends the form |
 | Name and password is off, and Microsoft, Google or Okta is on | the first person who signs in through it |
-| The company directory is on | also everybody whom the settings name as administrator, see [Roles from the directory](Sign-In.md#roles-from-the-directory) |
+| The company directory is on | also everybody whom the settings name as administrator, see [Permissions from the directory](Sign-In.md#permissions-from-the-directory) |
 
 When two people send the form at the same moment, one becomes administrator, also with several servers. The other one is told so.
 

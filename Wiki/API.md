@@ -42,7 +42,8 @@ The file `cookies.txt` lets whoever has it use this account. Delete it when you 
 
 - All addresses begin with `/api`. Input and answers are JSON with names in camel case. Choices are texts, such as `"category": "Food"`.
 - Times are UTC and end with `Z`. The start of an activity also comes as the local time with its zone.
-- Every address needs a session, except those marked "everybody".
+- Every address needs a session, except those marked "everybody". "Member" is everybody who is signed in. A name such as `Moderator` is a permission
+  that the account needs, see [Permissions](Permissions.md).
 - What belongs to a disabled account answers 404.
 
 An error has a status and a body with a code, a message and sometimes details. Use the code, and not the message, to tell errors apart.
@@ -67,7 +68,7 @@ An error has a status and a body with a code, a message and sometimes details. U
 | POST `/activities` | member | creates one: `title`, `description`, `category`, `city`, `venue`, `startsAtLocal`, `timeZone` | 400 `InvalidTimeZone`, `InvalidLocalTime`, `StartInPast`; 429 `TooManyActivities` |
 | PUT `/activities/{id}` | host | changes it, with the same fields | 403 `NotHost`; 404; 409 `ActivityCanceled`, `ActivityStarted` |
 | POST `/activities/{id}/cancel`, `/reactivate` | host | cancels it, or takes that back | 403; 404; 409 `ActivityStarted` |
-| DELETE `/activities/{id}` | host, moderator | deletes it | 403; 404 |
+| DELETE `/activities/{id}` | host, `Moderator` | deletes it | 403; 404 |
 | PUT `/activities/{id}/attendance` | member | joins | 404; 409 `ActivityCanceled`, `ActivityStarted` |
 | DELETE `/activities/{id}/attendance` | member | leaves | 404; 409 `HostCannotLeave`, `ActivityStarted` |
 
@@ -80,7 +81,7 @@ An error has a status and a body with a code, a message and sometimes details. U
 | GET `/activities/{id}/comments` | member | the newest 50, or `count` up to 100. Older ones with `before` | 404 |
 | GET `/activities/{id}/comments/changes` | member | what was added and removed after the number `after` | 404 |
 | POST `/activities/{id}/comments` | member | writes one: `id` (a UUID that you make) and `body` | 404; 409 `CommentIdTaken`; 429 `TooManyComments` |
-| DELETE `/activities/{id}/comments/{commentId}` | author, host, moderator | removes one | 403; 404 `CommentNotFound` |
+| DELETE `/activities/{id}/comments/{commentId}` | author, host, `Moderator` | removes one | 403; 404 `CommentNotFound` |
 
 The live connection is at `/hubs/comments`. How it works together with these addresses is on [Live comments](Live-Comments.md#in-detail).
 
@@ -96,7 +97,7 @@ The live connection is at `/hubs/comments`. How it works together with these add
 | PUT, DELETE `/members/{id}/follow` | member | follows, or stops it | 400 `CannotFollowSelf`; 404 |
 | POST `/photos` | member | adds a photo, as a form with `file`, `cropX`, `cropY`, `cropSize` | see [Photos](Photos.md#what-the-server-checks) |
 | PUT `/photos/{id}/main` | owner | makes it the main photo | 404 `PhotoNotFound` |
-| DELETE `/photos/{id}` | owner, moderator | deletes it | 404 |
+| DELETE `/photos/{id}` | owner, `Moderator` | deletes it | 404 |
 | GET `/photos/{id}/{size}` | member | the picture, `thumb` or `full` | 404 |
 
 Members are addressed by their id and never by their name, because a name can change.
@@ -106,11 +107,11 @@ Members are addressed by their id and never by their name, because a name can ch
 | Method and path | Who | What | Errors |
 |---|---|---|---|
 | POST `/reports` | member | reports something: `kind` (`Activity`, `Comment`, `Photo`, `Member`), `targetId`, `reason` (`Spam`, `Harassment`, `Inappropriate`, `Other`), `text` | 400 `CannotReportOwn`; 404 `ReportTargetNotFound`; 429 `TooManyReports` |
-| GET `/moderation/summary` | moderator | how many reports are open | |
-| GET `/moderation/reports` | moderator | the reports. `state` is `Open` or `Closed`, with `offset` and `count` | |
-| GET `/moderation/reports/{id}` | moderator | one report, with what the thing says now | 404 `ReportNotFound` |
-| POST `/moderation/reports/{id}/close` | moderator | closes it: `resolution` is `Dismissed`, `Handled` or `Removed` | 400 for `Removed` on a member; 404; 409 `ReportAlreadyClosed` |
-| DELETE `/moderation/members/{id}/bio` | moderator | clears the text on a page | 404 |
+| GET `/moderation/summary` | `Moderator` | how many reports are open | |
+| GET `/moderation/reports` | `Moderator` | the reports. `state` is `Open` or `Closed`, with `offset` and `count` | |
+| GET `/moderation/reports/{id}` | `Moderator` | one report, with what the thing says now | 404 `ReportNotFound` |
+| POST `/moderation/reports/{id}/close` | `Moderator` | closes it: `resolution` is `Dismissed`, `Handled` or `Removed` | 400 for `Removed` on a member; 404; 409 `ReportAlreadyClosed` |
+| DELETE `/moderation/members/{id}/bio` | `Moderator` | clears the text on a page | 404 |
 
 ## The application
 
@@ -136,24 +137,28 @@ All of them begin with `/api/account`.
 | DELETE `/me` | member | deletes your account |
 | GET `/sessions`, DELETE `/sessions` and `/sessions/{id}` | member | where you are signed in, and ending it |
 | GET `/logins`, POST and DELETE `/logins/{provider}` | member | the logins linked to your account |
-| GET `/users` | administrator | the users, with `offset`, `count` and a search by name |
-| PUT `/users/{id}/roles`, `/users/{id}/disabled` | administrator | gives roles, disables or enables |
-| POST `/users/{id}/reset-link` | administrator | a link for a new password |
-| DELETE `/users/{id}` | administrator | deletes an account |
+| GET `/permissions` | `UserReader` | all permissions, each with those that it includes |
+| GET `/users` | `UserReader` | the users, with `offset`, `count` and a search by name |
+| PUT `/users/{id}/permissions` | `SuperAdmin` | replaces the permissions of an account |
+| PUT `/users/{id}/disabled` | `UserAdmin` | disables or enables an account |
+| POST `/users/{id}/reset-link` | `UserAdmin` | a link for a new password |
+| DELETE `/users/{id}` | `UserAdmin` | deletes an account |
+
+`UserAdmin` is enough only for accounts that hold nothing but `Public`. For the others, the three addresses with `UserAdmin` need `SuperAdmin`.
 
 ## Administration
 
-All of them begin with `/api/administration` and are for administrators, except the logo.
+All of them begin with `/api/administration`.
 
-| Method and path | What |
-|---|---|
-| GET `/audit`, `/audit/{id}`, `/audit/kinds`, `/audit/export` | the audit, one entry, its kinds, and a CSV file |
-| GET `/api-errors`, `/api-errors/{id}`, `/api-errors/export` | the requests that failed |
-| GET `/log-files`, `/log-files/{name}`, `/log-files/search`, `/log-files/download` | the log files |
-| GET `/status` | the state of the server that answers |
-| GET, PUT `/settings` | the settings that can be changed on the page |
-| PUT, DELETE `/settings/logo` | the logo |
-| GET `/logo/{key}` | the logo, for everybody |
+| Method and path | Who | What |
+|---|---|---|
+| GET `/audit`, `/audit/{id}`, `/audit/kinds`, `/audit/export` | `AuditReader` | the audit, one entry, its kinds, and a CSV file |
+| GET `/api-errors`, `/api-errors/{id}`, `/api-errors/export` | `ErrorAuditReader` | the requests that failed |
+| GET `/log-files`, `/log-files/{name}`, `/log-files/search`, `/log-files/download` | `LogFilesReader` | the log files |
+| GET `/status` | `StatusReader` | the state of the server that answers |
+| GET, PUT `/settings` | `SuperAdmin` | the settings that can be changed on the page |
+| PUT, DELETE `/settings/logo` | `SuperAdmin` | the logo |
+| GET `/logo/{key}` | everybody | the logo |
 
 ## In detail
 

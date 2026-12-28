@@ -14,7 +14,8 @@ An empty LetsMeet shows little. The demo data fills it with invented people and 
 
 - Eight members: `bob`, `jane`, `tom`, `mia`, `leo`, `zoe`, `sam` and `ava`, with addresses at `example.com`. Six of them have a portrait that
   LetsMeet has drawn itself. Nobody is a real person.
-- A moderator, `demo-moderator`.
+- An account for each kind of work, such as the moderator `demo-moderator`. The page Administration > Users shows who holds which
+  [permission](Permissions.md).
 - About 24 activities of all six categories, past and coming, in Budapest, London, New York and Tokyo. The cities are far apart so that you can see
   how [time zones](Activities-and-Time-Zones.md) work.
 - Comments, people who follow each other, one canceled activity, and one open report for the moderator.

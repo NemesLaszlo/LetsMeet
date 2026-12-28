@@ -54,11 +54,12 @@ settings page of the administrators does not show them and cannot change them.
 
 ## The audit and the log files
 
-Both help to find out what happened. Only administrators can open them.
+They help to find out what happened. Each of the three below has a permission of its own, and administrators can open all of them, see
+[Permissions](Permissions.md).
 
 | | Audit | API errors | Log files |
 |---|---|---|---|
-| What | who did what: accounts, roles, settings, removals by moderators, log files that were opened | requests that failed | what the program says about itself |
+| What | who did what: accounts, permissions, settings, removals by moderators, log files that were opened | requests that failed | what the program says about itself |
 | Names and texts | ids of accounts and things. No titles and no texts of members | the id of the account, the path and a fixed message. Not what was typed | technical messages, with ids |
 | Kept | 365 days | 90 days | 14 days, at most 30 files of 50 MB for each server |
 | Where | database | database | the folder `logs` in the data folder |

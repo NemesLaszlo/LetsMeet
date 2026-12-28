@@ -30,8 +30,8 @@ can use the accounts it already has instead, or both side by side. This page exp
 You can switch on several. The sign-in page then shows them one below the other. If you are not sure, ask the person who looks after your computers:
 "Do we have an Active Directory, Microsoft 365, Google Workspace or Okta, and may an application use it for the sign-in?"
 
-Whichever way people take, they get an account in LetsMeet. It holds what LetsMeet needs, such as the name to show and the role. From the company
-directory or a provider, LetsMeet never keeps the password.
+Whichever way people take, they get an account in LetsMeet. It holds what LetsMeet needs, such as the name to show and the permissions. From the
+company directory or a provider, LetsMeet never keeps the password.
 
 All settings on this page apply after a restart, with one exception that is named below. You write them into `appsettings.json` or give them as
 environment variables, with two underscores between the parts: `LoginSettings:Local:Enabled` becomes `LoginSettings__Local__Enabled`.
@@ -46,7 +46,7 @@ password is stored as a hash, a value that can be calculated from the password b
 **When to take it.** When there are no other accounts to use, or for guests who are not in the company directory.
 
 **What to ask the administrator for.** Nothing. A mail server is useful, because people can then set a new password by themselves when they have
-forgotten it, see [Email](Email.md). Without one, an administrator of LetsMeet makes a link for them.
+forgotten it, see [Email](Email.md). Without one, somebody with the permission "Manage users" makes a link for them.
 
 ### Settings for name and password
 
@@ -71,7 +71,7 @@ sign in with it.
 |---|---|
 | Strangers have accounts | Registration is open and the address can be reached from the internet. Set `AllowRegistration` to `false` |
 | The right password is refused | After 5 wrong tries, this person has to wait up to 15 minutes at this place. LetsMeet does not say so, because that would help somebody who is guessing |
-| There is no "Forgot your password?" | No mail server is set. An administrator makes a link on the page "Users" and passes it on |
+| There is no "Forgot your password?" | No mail server is set. Somebody with the permission "Manage users" makes a link on the page "Users" and passes it on |
 | The start stops and names `RequireConfirmedEmail` | It is on, and there is no mail server |
 
 ## Company directory: Active Directory or LDAP
@@ -101,8 +101,8 @@ Send them this list:
    looks people up with it. Ask for a password that does not end, or for a note in the calendar before it does.
 5. **The place where the people are**, called the distinguished name, for example `OU=Staff,DC=example,DC=com`. You read it from right to left: in the
    domain `example.com`, the folder `Staff`.
-6. **A group for the administrators of LetsMeet** and one for the moderators, with their distinguished names, for example
-   `CN=LetsMeet Admins,OU=Groups,DC=example,DC=com`.
+6. **A group for each [permission](Permissions.md) that the directory should give,** for example one for the administrators of LetsMeet and one for
+   the moderators, with their distinguished names, such as `CN=LetsMeet Admins,OU=Groups,DC=example,DC=com`.
 7. **How many wrong passwords lock an account** in the directory. You need this for [the limit](#the-limit-that-protects-the-directory).
 
 The computer with LetsMeet must be able to reach the server on this port. Between two networks, somebody may have to open a firewall for it.
@@ -122,8 +122,8 @@ All of them begin with `LoginSettings:Directory:`.
 | `LdapRoot` | text | empty, required | The place from point 5. Whoever is somewhere else in the directory cannot sign in |
 | `User` | text | empty, required | The service account as a distinguished name. In Active Directory also `EXAMPLE\letsmeet-reader` or `letsmeet-reader@example.com` |
 | `Password` | text | empty, required | The password of the service account. A secret |
-| `AdminUsers` | list | empty | Login names of people who are always administrators |
-| `RoleGroups` | groups for each role | empty | Whose members are `Admin` or `Moderator`. A group is a distinguished name, in Active Directory also `EXAMPLE\LetsMeet Admins` |
+| `AdminUsers` | list | empty | Login names of people who always hold `SuperAdmin`, so they are administrators |
+| `PermissionGroups` | groups for each permission | empty | A permission, such as `SuperAdmin` or `Moderator`, and the groups whose members get it. All names are on [Permissions](Permissions.md#the-permissions). A group is a distinguished name, in Active Directory also `EXAMPLE\LetsMeet Admins` |
 | `RecheckInterval` | time | `00:15:00` | How often LetsMeet asks again about somebody who is signed in |
 | `OfflineLimit` | time | `08:00:00` | How long people stay signed in while the directory does not answer |
 | `Timeout` | time | `00:00:10` | How long a sign-in waits for the directory |
@@ -143,8 +143,8 @@ In `appsettings.json`. There, a backslash is written twice.
     "CaCertificatesPath": "/etc/letsmeet/company-ca.pem",
     "LdapRoot": "OU=Staff,DC=example,DC=com",
     "User": "EXAMPLE\\letsmeet-reader",
-    "RoleGroups": {
-      "Admin": [ "CN=LetsMeet Admins,OU=Groups,DC=example,DC=com" ],
+    "PermissionGroups": {
+      "SuperAdmin": [ "CN=LetsMeet Admins,OU=Groups,DC=example,DC=com" ],
       "Moderator": [ "CN=LetsMeet Moderators,OU=Groups,DC=example,DC=com" ]
     }
   }
@@ -165,7 +165,7 @@ LoginSettings__Directory__Type=ActiveDirectory
 LoginSettings__Directory__Host=dc1.example.com
 LoginSettings__Directory__LdapRoot=OU=Staff,DC=example,DC=com
 LoginSettings__Directory__User=EXAMPLE\letsmeet-reader
-LoginSettings__Directory__RoleGroups__Admin__0=CN=LetsMeet Admins,OU=Groups,DC=example,DC=com
+LoginSettings__Directory__PermissionGroups__SuperAdmin__0=CN=LetsMeet Admins,OU=Groups,DC=example,DC=com
 ```
 
 For OpenLDAP, the type and the service account look different:
@@ -206,9 +206,9 @@ On Windows, the program `ldp.exe` from Microsoft's administration tools connects
 | The server answers on port 389, but not on 636 | It has no certificate for LDAPS yet. Do not take `None` to get past this, because then the office passwords can be read on the way. Ask for a certificate |
 | The start stops and says that the service account is refused | A typing error, a password that has ended, or in `appsettings.json` a single backslash in `EXAMPLE\\reader` |
 | One person cannot sign in, others can | The person is not below `LdapRoot`, or is disabled in the directory, or the name is not the login name. In Active Directory it is the short one, `anna`, not `anna@example.com` |
-| Somebody is in the group and does not get the role | The role changes at the next sign-in, or after 15 minutes at most. In OpenLDAP, only people who are in the group directly count, not those in a group inside it |
+| Somebody is in the group and does not get the permission | It changes at the next sign-in, or after 15 minutes at most. In OpenLDAP, only people who are in the group directly count, not those in a group inside it |
 | People are locked out of their office computers | Too many wrong passwords reached the directory. See [the limit](#the-limit-that-protects-the-directory) |
-| "Nobody could become an administrator" at the start | The directory is the only way to sign in, and no administrator is named. Fill `AdminUsers` or `RoleGroups:Admin` |
+| "Nobody could become an administrator" at the start | The directory is the only way to sign in, and no administrator is named. Fill `AdminUsers` or `PermissionGroups:SuperAdmin` |
 
 ## Windows sign-in
 
@@ -253,7 +253,11 @@ LoginSettings__Windows__Enabled=true
 LoginSettings__Windows__Domain=corp.example.com
 ```
 
-On Linux, the environment variable `KRB5_KTNAME` names the keytab file.
+On Linux, two more things are needed:
+
+- **The keytab.** The environment variable `KRB5_KTNAME` names the file.
+- **The Kerberos library**, which .NET does not bring. Its package is `libgssapi-krb5-2` on Debian and Ubuntu, `krb5-libs` on Red Hat and Fedora, and
+  `krb5` on openSUSE.
 
 ### Check the Windows sign-in
 
@@ -524,13 +528,15 @@ An account from a provider is never joined with another one because the email ad
 giving the provider a foreign address. The person connects the two on the page "Account" under the linked logins, and has to confirm it with the
 password.
 
-### Roles from the directory
+### Permissions from the directory
 
-- `AdminUsers` and `RoleGroups` count only for people from the directory. A local account with the name of a directory administrator gets nothing.
-- LetsMeet compares them at every sign-in and every `RecheckInterval`. Who leaves the group loses the role. A role that an administrator of LetsMeet
-  has given on the page "Users" stays.
+- `AdminUsers` and `PermissionGroups` count only for people from the directory. A local account with the name of a directory administrator gets
+  nothing.
+- LetsMeet compares them at every sign-in and every `RecheckInterval`. Who leaves the group loses the permission. One that an administrator of
+  LetsMeet has given on the page "Users" stays.
 - In Active Directory, people in groups inside a group count too. In OpenLDAP, only direct members do.
-- The directory cannot take the role away from the last administrator. The log warns instead.
+- The last administrator stays one, also when they leave the group. The log warns instead.
+- `Public` cannot have a group, because everybody has it. A permission that LetsMeet does not know stops the start with a sentence.
 
 ### When the directory does not answer
 
@@ -546,7 +552,7 @@ LetsMeet account.
 |---|---|
 | Name and password | whoever fills in the form on the sign-in page of the new installation |
 | Not name and password, but a provider | the first person who signs in through the provider |
-| A directory | everybody in `AdminUsers` and in the groups of `RoleGroups:Admin`, in addition to the rows above |
+| A directory | everybody in `AdminUsers` and in the groups of `PermissionGroups:SuperAdmin`, in addition to the rows above |
 
 ### Other names in the directory
 

@@ -106,7 +106,7 @@ When several servers start at once, one of them takes a lock and updates the tab
 | `FileCleanup` | folders in the file store that have to be deleted |
 | `JobRun` | when each job was last claimed |
 
-CommonLibraries adds tables for accounts (`Account`, `AccountLogin`, `AccountRole`, `AccountSession`, `AccountToken`, `AccountState`,
+CommonLibraries adds tables for accounts (`Account`, `AccountLogin`, `AccountPermission`, `AccountSession`, `AccountToken`, `AccountState`,
 `AccountProtectionKey`, `AccountAttempt`) and for administration (`AuditEntries`, `ApiErrors`, `StoredSettings`).
 
 Ids are version 7 UUIDs, which sort by the time they were made. The id of a comment is made by the browser, see

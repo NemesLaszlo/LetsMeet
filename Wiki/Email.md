@@ -40,7 +40,7 @@ Everything except these:
 
 | | Without mail |
 |---|---|
-| Forgotten password | the link "Forgot your password?" is missing. An administrator creates a link on the page Administration > Users and passes it on |
+| Forgotten password | the link "Forgot your password?" is missing. Somebody with the permission "Manage users" creates a link on the page Administration > Users and passes it on |
 | Changes of an activity | people see them on the page of the activity. Nobody is told |
 | The mail switch on the page "Account" | it is off, and the page says why |
 | `LoginSettings:Local:RequireConfirmedEmail` | cannot be `true`. The start stops |

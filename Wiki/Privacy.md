@@ -30,28 +30,31 @@ can be a stranger.
 | Where you go and where you were | everybody who is signed in |
 | Your comments | everybody who is signed in |
 | Who follows you, and whom you follow | everybody who is signed in |
-| Your email address | you and administrators |
+| Your email address | you, and people with the permission "See users" |
 | Where you are signed in | you |
 | That you have reported something | moderators and administrators |
 | Your password | nobody |
 
 ## What administrators see
 
+Each kind of page has a permission of its own. An administrator holds all of them and can give somebody just one, see [Permissions](Permissions.md).
+
 | They see | They do not see |
 |---|---|
-| user names, email addresses, roles, and whether an account is disabled | passwords. LetsMeet has only a value calculated from the password |
-| the audit: who has changed a role, a setting or an account, and what moderators have removed | the text of a removed comment, or the title of a deleted activity |
+| user names, email addresses, permissions, and whether an account is disabled | passwords. LetsMeet has only a value calculated from the password |
+| the audit: who has changed a permission, a setting or an account, and what moderators have removed | the text of a removed comment, or the title of a deleted activity |
 | errors: which request of which account has failed, and when | what the person had typed in |
 | the log files of the program | on which devices somebody is signed in |
 | whether the company directory, the mail server and the file store answer | passwords and keys of these |
 
-There is no page on which an administrator can sign in as somebody else. An administrator can create a link for a new password, and could use it to
-get into a LetsMeet account. The audit has an entry for each such link, and the person notices it, because the old password no longer works.
+There is no page on which an administrator can sign in as somebody else. Somebody with the permission "Manage users" can create a link for a new
+password, and could use it to get into the LetsMeet account of a member. The audit has an entry for each such link, and the person notices it,
+because the old password no longer works.
 
 Whoever runs the server can open the database and the files. This is so with every program of this kind. Comments and activities are not encrypted
 there.
 
-The audit also has an entry when an administrator opens or downloads a log file.
+The audit also has an entry when somebody opens or downloads a log file.
 
 ## Get a copy of your data
 
@@ -74,8 +77,8 @@ It holds what you have entered. What others have written, also about you, is not
 ![What is deleted with an account, and what stays without a name](diagrams/account-deletion.png)
 
 You delete your account yourself on the page "Account". LetsMeet asks for your password. If you have none in LetsMeet, because you come in through
-your company or through Microsoft, Google or Okta, you sign in again. An administrator can delete an account too. In both cases the same happens, at
-once:
+your company or through Microsoft, Google or Okta, you sign in again. Somebody with the permission "Manage users" can delete it too. In both cases
+the same happens, at once:
 
 | | |
 |---|---|
@@ -101,9 +104,9 @@ The last administrator cannot be deleted, because nobody could look after the in
 
 ## When an account is disabled
 
-An administrator can disable an account and enable it again. In between, the person cannot sign in, and nobody sees anything of them. The page, the
-photos and the comments are hidden. Their activities say "This activity is no longer available", and **the people who wanted to go get no mail**.
-Nothing is deleted. When the account is enabled, everything is back.
+Somebody with the permission "Manage users" can disable an account and enable it again. In between, the person cannot sign in, and nobody sees
+anything of them. The page, the photos and the comments are hidden. Their activities say "This activity is no longer available", and **the people
+who wanted to go get no mail**. Nothing is deleted. When the account is enabled, everything is back.
 
 If a person is disabled in the company directory only, they cannot sign in, but their page and activities stay visible, see
 [When somebody leaves](Use-Inside-a-Company.md#when-somebody-leaves).
