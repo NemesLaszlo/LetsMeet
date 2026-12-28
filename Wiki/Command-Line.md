@@ -91,8 +91,8 @@ The photos are not in the database. They stay where they are, see [File stores](
 
 ### Another database than that of the settings
 
-The `database` commands take `--db-type` (`Sqlite`, `Postgres`, `SqlServer`, `MySql`) and `--db-connection-string`. Without them they use the database
-in the settings.
+`list`, `migrate`, `clear` and `populate` take `--db-type` (`Sqlite`, `Postgres`, `SqlServer`, `MySql`), `--db-connection-string` and `--db-schema`.
+`copy` has them twice, as `--from-db-type` and `--to-db-type` and so on. What you leave out comes from the settings.
 
 ### `--perform-migration`
 

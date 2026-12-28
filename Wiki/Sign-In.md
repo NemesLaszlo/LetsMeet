@@ -384,7 +384,10 @@ warning below first.
    | Audience | Who gets in |
    |---|---|
    | **Internal** | only people of your Google Workspace. Take this one when you have it |
-   | **External** | everybody with a Google account. While it is in testing, only the test users you name |
+   | **External** | everybody with a Google account |
+
+   With "External", Google calls the application a test until you click **Publish app** on the same page. This does not keep anybody out: the list of
+   test users does not count for an application that asks only for the name, the email address and the profile, and LetsMeet asks for no more.
 
 3. **Clients > Create client**, application type **Web application**. Under "Authorized redirect URIs", enter
    `https://letsmeet.example.com/api/account/callback/google` with your own address. Google does not accept an IP address or a name without a public
@@ -420,7 +423,6 @@ Restart LetsMeet and click "Continue with Google" in a private window. With "Int
 | `redirect_uri_mismatch` | The return address is not the registered one. Compare every letter, and `HttpSettings:PublicUrl` |
 | You have corrected it, and the message is still there | Google says that a change can take five minutes to a few hours |
 | `org_internal` | The audience is "Internal", and this account does not belong to your Workspace. This is how it should be for strangers |
-| Only a few people can sign in | The audience is "External" and still in testing. Name more test users, or publish the application |
 
 ## Okta
 
