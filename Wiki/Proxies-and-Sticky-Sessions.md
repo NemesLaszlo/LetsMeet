@@ -11,7 +11,7 @@ for example on your own computer, you need nothing from it.
 - [Tell LetsMeet about the proxy](#tell-letsmeet-about-the-proxy)
 - [What sticky sessions are](#what-sticky-sessions-are)
 - [Check that it works](#check-that-it-works)
-- [In detail](#in-detail): [nginx](#nginx), [Traefik](#traefik), [HAProxy](#haproxy)
+- [In detail](#in-detail): [nginx](#nginx), [Traefik](#traefik), [HAProxy](#haproxy), [IIS](#iis)
 - [Sources](#sources)
 
 ## What the proxy has to do
@@ -46,6 +46,8 @@ HttpSettings__TrustedProxies__0=10.20.30.4
 ```
 
 Both apply after a restart.
+
+If the proxy runs on the same computer, its address is `127.0.0.1`. LetsMeet does not believe that one by itself either.
 
 Without `TrustedProxies`, all visitors look like one person to LetsMeet. The limits for wrong passwords then count for all of them together, and one
 visitor can lock out the others.
@@ -210,6 +212,56 @@ backend letsmeet
 `timeout tunnel` takes the place of the two above it once a WebSocket is open. For one server, leave out the line `cookie letsmeet-server`, the second
 `server` line and `cookie s1`.
 
+### IIS
+
+IIS is the web server of Windows. It passes requests on with two additions from Microsoft. This is for one server, with LetsMeet on the same computer:
+
+1. Install [URL Rewrite](https://www.iis.net/downloads/microsoft/url-rewrite) and
+   [Application Request Routing](https://www.iis.net/downloads/microsoft/application-request-routing). Also add the part "WebSocket Protocol" of IIS.
+   On Windows Server, this does it:
+
+   ```powershell
+   Install-WindowsFeature Web-WebSockets
+   ```
+
+2. In the IIS Manager, click the server, then Application Request Routing Cache > Server Proxy Settings, and set:
+
+   | Field | Value | Why |
+   |---|---|---|
+   | Enable proxy | on | without it, IIS passes nothing on |
+   | Time-out (seconds) | at least 100 | a question in long polling waits for up to 90 seconds |
+   | Reverse rewrite host in response headers | off | otherwise IIS changes the address when a sign-in sends the browser to another site |
+   | Response buffer threshold (KB) | 0 | otherwise IIS holds back Server-Sent Events |
+
+   Leave `X-Forwarded-For` in the field for the client IP address.
+3. Click the server again, then URL Rewrite > View Server Variables, and add `HTTP_X_FORWARDED_PROTO` and `HTTP_X_FORWARDED_HOST`. IIS lets a rule
+   set only the names on this list.
+4. Make a website with an empty folder of its own. Give it one binding: `https`, port 443, your name and your certificate.
+5. Put a file `web.config` into this folder:
+
+   ```xml
+   <configuration>
+     <system.webServer>
+       <rewrite>
+         <rules>
+           <rule name="LetsMeet" stopProcessing="true">
+             <match url="(.*)" />
+             <serverVariables>
+               <set name="HTTP_X_FORWARDED_PROTO" value="https" />
+               <set name="HTTP_X_FORWARDED_HOST" value="{HTTP_HOST}" />
+             </serverVariables>
+             <action type="Rewrite" url="http://127.0.0.1:5300/{R:1}" />
+           </rule>
+         </rules>
+       </rewrite>
+     </system.webServer>
+   </configuration>
+   ```
+
+6. In LetsMeet, set `HttpSettings:PublicUrl` to your address and `HttpSettings:TrustedProxies` to `127.0.0.1`.
+
+IIS accepts uploads of up to about 28 MB as installed, which is enough. For several servers, take one of the three proxies above.
+
 ### Two proxies in a row
 
 Each proxy needs the values from [the table above](#what-the-proxy-has-to-do), and each adds the address it sees to the end of `X-Forwarded-For`.
@@ -237,3 +289,5 @@ all your proxies.
 - Traefik: [services](https://doc.traefik.io/traefik/reference/routing-configuration/http/load-balancing/service/),
   [entry points](https://doc.traefik.io/traefik/reference/install-configuration/entrypoints/)
 - HAProxy: [configuration manual](https://www.haproxy.org/download/3.2/doc/configuration.txt)
+- IIS: [URL Rewrite and Application Request Routing](https://learn.microsoft.com/iis/extensions/url-rewrite-module/reverse-proxy-with-url-rewrite-v2-and-application-request-routing),
+  [headers in URL Rewrite](https://learn.microsoft.com/iis/extensions/url-rewrite-module/setting-http-request-headers-and-iis-server-variables)

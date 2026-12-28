@@ -11,20 +11,33 @@ an update, and getting back in when no administrator is left.
 
 ## How to run a command
 
-A command is the program of LetsMeet with some words behind it. It does its work and ends, and does not start the website. From the source code, in
-the folder `Backend/`:
+A command is the program of LetsMeet with some words behind it. It does its work and ends, and does not start the website. How the program is called
+depends on [how you installed it](Install.md). This command shows all the others:
 
-```bash
-dotnet run --project LetsMeet -- help
-```
+| Way | Command |
+|---|---|
+| Windows, in a PowerShell that was started as administrator | `& 'C:\Program Files\LetsMeet\LetsMeet.exe' help` |
+| Linux | `sudo sh -c 'cd /var/lib/letsmeet && runuser -u letsmeet -- /opt/letsmeet/LetsMeet help'` |
+| Docker, in the folder `Docker` | `docker compose exec app dotnet LetsMeet.dll help` |
+| Kubernetes | `kubectl exec deployment/letsmeet --namespace letsmeet -- dotnet LetsMeet.dll help` |
+| From the source code, in the folder `Backend/` | `dotnet run --project LetsMeet -- help` |
 
-Everything behind `--` is the command. The examples on this page begin the same way. `--help` behind a command explains it:
+In place of `help` you write the command. The examples on this page use the last form. For your installation, take the line above and put in what
+stands behind `--` in the example. `--help` behind a command explains it:
 
 ```bash
 dotnet run --project LetsMeet -- database copy --help
 ```
 
-The command uses the settings of LetsMeet, so it works on the same database. Run it with the same environment variables as the application.
+The command uses the settings of LetsMeet, so it works on the same database. If you run it from the source code, give it the same environment
+variables as the application.
+
+With Docker and Kubernetes, a command runs inside the container of LetsMeet, so LetsMeet cannot be stopped at the same time. For a command that needs
+LetsMeet to be stopped, use this with Docker, after `docker compose stop`:
+
+```bash
+docker compose run --rm app database copy --help
+```
 
 ## A lost administrator
 

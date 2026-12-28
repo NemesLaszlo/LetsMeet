@@ -78,7 +78,7 @@ A backup is a copy that you can go back to. It needs two things, best from the s
 Keep the copy on another computer, and try once whether you can go back to it. It holds personal data, so protect it like the original. An account
 that was deleted yesterday is still in the copy from the day before.
 
-Do not forget your settings.
+Do not forget your settings. [Upgrade and backup](Upgrade-and-Backup.md) has the commands for each way to run LetsMeet.
 
 ## In detail
 

@@ -18,7 +18,7 @@ As shipped, this is no problem. LetsMeet listens on `http://localhost:5300`, whi
 administrator there, and open it for others afterwards. If you install it on a server that people can reach from the first moment, let only your own
 computer through until you are done.
 
-LetsMeet needs no settings to start. It keeps its data in the folder `data`, in a file `letsmeet.db`.
+LetsMeet needs no settings to start. [Install LetsMeet](Install.md) has a guide for each way to run it, with the address to open.
 
 ## Create the first administrator
 
@@ -37,12 +37,13 @@ data folder, which holds nothing of value yet, and start again where nobody else
 
 | Question | Where |
 |---|---|
+| How do others reach LetsMeet? | [Open it for others](Install.md#open-it-for-others) |
 | Who may create an account? As shipped, everybody who can open the page. | [Name and password](Sign-In.md#name-and-password) |
 | Should people use their office account, Microsoft, Google or Okta? | [Sign-in](Sign-In.md) |
 | Should LetsMeet send mails? | [Email](Email.md) |
 | Who helps you? Give a second person the permission "Administrator", so that one is left when you are away. Others get only what they need. | [Permissions](Permissions.md) |
 | Which name, which logo, and where is your privacy text? | the page Administration > Settings |
-| How do I make a copy of the data? | [Databases](Databases.md#what-to-save) and [File stores](File-Stores.md#what-to-save) |
+| How do I make a copy of the data? | [Upgrade and backup](Upgrade-and-Backup.md) |
 
 ## Check that it worked
 

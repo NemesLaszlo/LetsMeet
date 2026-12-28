@@ -19,8 +19,8 @@ This page is for the person who runs LetsMeet and wants to know how it is protec
 4. **Decide who may create an account.** As shipped, it is everybody who can open the page.
 5. **Keep passwords and keys out of files** that others can read.
 6. **Never switch on the demo data** where real people are.
-7. **Install updates**, of LetsMeet and of what it runs on.
-8. **Make backups**, and protect them like the original, see [Databases](Databases.md#what-to-save).
+7. **Install updates**, of LetsMeet and of what it runs on, see [Upgrade and backup](Upgrade-and-Backup.md#bring-a-new-version).
+8. **Make backups**, and protect them like the original, see [Upgrade and backup](Upgrade-and-Backup.md).
 
 ## What LetsMeet does by itself
 

@@ -9,6 +9,7 @@ people at the same time. This page says what the servers have to share, what Red
 - [When something is away](#when-something-is-away)
 - [Set it up](#set-it-up)
 - [Check that it works](#check-that-it-works)
+- [Try it on one computer](#try-it-on-one-computer)
 - [In detail](#in-detail)
 - [Sources](#sources)
 
@@ -101,6 +102,43 @@ reach people on the other server up to half a minute late. With a folder that is
    takes up to half a minute, the servers do not hear each other through Redis.
 3. Add a photo in one browser and look at it in the other.
 4. Stop one of the servers. Its browser says "Reconnecting" and goes on with the other one. You are still signed in.
+
+## Try it on one computer
+
+The file `Docker/compose.cluster.yaml` starts two servers with everything they need on your own computer. **It is for trying only.** Its passwords are
+public, there is no HTTPS, and when this computer stops, everything stops.
+
+![Two servers on one computer, with the proxy, the database, Redis, the file store and the mail catcher](diagrams/cluster-file.png)
+
+You need Docker with Compose, see [Docker](Install-Docker.md#before-you-start). In the folder `Docker`:
+
+```bash
+docker compose --file compose.cluster.yaml up --build --detach --wait
+```
+
+| Address | What |
+|---|---|
+| `http://localhost:5310` | LetsMeet through the proxy, as people would use it |
+| `http://localhost:5311` | server 1 alone |
+| `http://localhost:5312` | server 2 alone |
+| `http://localhost:5313` | the mails that LetsMeet has sent. A mail catcher shows them, and none leaves this computer |
+
+This script checks that both servers answer, that a browser stays on one of them, and that the other one takes over when server 1 stops. It takes
+about half a minute:
+
+```bash
+bash smoke.sh
+```
+
+At the end it says `All checks passed.` A line that begins with `WRONG` names what does not work, with what was expected and what was found.
+
+This removes everything, with the data:
+
+```bash
+docker compose --file compose.cluster.yaml down --volumes
+```
+
+It has a name, ports and volumes of its own, so it does not touch an installation on the same computer.
 
 ## In detail
 
