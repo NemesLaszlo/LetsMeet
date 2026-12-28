@@ -64,7 +64,7 @@ A lower number of photos deletes nothing. Whoever has more keeps them and cannot
 |---|---|
 | The file is too large | It is larger than `MaxUploadSize`. If it is smaller, the proxy has a limit of its own |
 | It is not a picture | LetsMeet takes JPEG, PNG and WebP. Photos of an iPhone can be HEIC, which has to be converted first. The ending of the name does not matter, only the content |
-| It has too many pixels | The limit is 16 million, for example 4000 by 4000. Make the picture smaller first |
+| It has too many pixels | The page makes a large picture smaller by itself. Another program that sends a picture has to do it first: the limit is 16 million, for example 4000 by 4000 |
 | The server is busy | Many people are adding photos at this moment. Try again |
 
 ## In detail
@@ -78,7 +78,7 @@ A lower number of photos deletes nothing. Whoever has more keeps them and cannot
 | 3 | It has at most 16 million pixels. This is read from the beginning of the file, before anything is unpacked | 400 `PhotoTooManyPixels` |
 | 4 | The square lies in the picture and is at least 200 pixels wide. Without a square, the largest one in the middle is taken | 400 `PhotoCropInvalid` |
 
-A small file can unpack to a very large picture. So a server unpacks two at a time at most. A third one waits up to 5 seconds, and then the answer is
+A small file can unpack to a very large picture. So a server unpacks two at a time at most. Six more wait up to 5 seconds; after that, and for a ninth one, the answer is
 429 `ServerBusy`.
 
 ### What is stored
