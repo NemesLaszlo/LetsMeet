@@ -4,7 +4,7 @@ using LetsMeet.Common.Settings;
 namespace LetsMeet.Services.Activities.Models.DTOs;
 
 /// <summary>What the host enters, for a new activity and for a change.</summary>
-public class SaveActivityDTO
+public class SaveActivityDTO : IValidatableObject
 {
     [Required, StringLength(ActivityLimits.TitleLength, MinimumLength = 1)]
     public required string Title { get; init; }
@@ -31,4 +31,17 @@ public class SaveActivityDTO
     /// <summary>The time zone of the place, one of <c>/api/app/time-zones</c>.</summary>
     [Required, StringLength(ActivityLimits.TimeZoneLength, MinimumLength = 1)]
     public required string TimeZone { get; init; }
+
+    /// <summary>
+    /// Finds characters that nobody can see. A title is also the subject of a mail, which has one line. A description has lines, but
+    /// PostgreSQL refuses the character zero in every text.
+    /// </summary>
+    IEnumerable<ValidationResult> IValidatableObject.Validate(ValidationContext validationContext)
+    {
+        foreach (var (name, text) in new[] { (nameof(Title), Title), (nameof(City), City), (nameof(Venue), Venue) })
+            if (text.Any(char.IsControl))
+                yield return new ValidationResult("The text has to be one line without control characters.", [name]);
+        if (Description.Any(c => char.IsControl(c) && c is not ('\n' or '\r' or '\t')))
+            yield return new ValidationResult("The text has control characters.", [nameof(Description)]);
+    }
 }

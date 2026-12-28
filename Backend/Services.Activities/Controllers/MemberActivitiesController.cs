@@ -1,6 +1,6 @@
-using LetsMeet.Common;
 using LetsMeet.Common.Authorization;
 using LetsMeet.Services.Activities.Models.DTOs;
+using LetsMeet.Services.Activities.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,11 +10,11 @@ namespace LetsMeet.Services.Activities.Controllers;
 [ApiController]
 [Route("api/members/{id:guid}/activities")]
 [Authorize(nameof(Permission.Public))]
-public class MemberActivitiesController : ControllerBase
+public class MemberActivitiesController(IActivityListService lists) : ControllerBase
 {
     /// <summary>A part of the activities of a member.</summary>
     /// <remarks>Errors: MemberNotFound.</remarks>
     [HttpGet]
     public Task<ActivityListDTO> List(Guid id, [FromQuery] QueryMemberActivityDTO query, CancellationToken cancelToken) =>
-        throw Errors.NotBuiltYet();
+        lists.ListOfMemberAsync(id, User.GetAccountId(), query, cancelToken);
 }

@@ -6,8 +6,8 @@ namespace LetsMeet.Services.Activities.Models;
 
 /// <summary>Something to do together, at a place and a time.</summary>
 /// <remarks>
-/// The host, attendees and a second server can act at the same moment. So a change is one <c>ExecuteUpdateAsync</c> with its rule in the
-/// condition (the host; not started; for an edit also not canceled), and the number of rows says whether it was allowed.
+/// The host, attendees and a second server can act at the same moment. So whoever changes an activity, or adds something to it or takes it
+/// away, first holds this row until the end of the transaction, and looks at the rules after that.
 /// </remarks>
 public class Activity : DbModel<Activity>
 {

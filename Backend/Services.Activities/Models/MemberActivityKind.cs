@@ -9,6 +9,6 @@ public enum MemberActivityKind
     /// <summary>Those that the member attended, the last one first.</summary>
     Past,
 
-    /// <summary>Those of the member, whenever they are.</summary>
+    /// <summary>Those of the member, whenever they are, the last one first.</summary>
     Hosting
 }

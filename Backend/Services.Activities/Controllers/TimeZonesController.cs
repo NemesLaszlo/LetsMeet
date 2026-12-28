@@ -1,5 +1,5 @@
-using LetsMeet.Common;
 using LetsMeet.Common.Authorization;
+using LetsMeet.Services.Activities.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,5 +13,5 @@ public class TimeZonesController : ControllerBase
 {
     /// <summary>Their names in the IANA list, such as <c>America/New_York</c>.</summary>
     [HttpGet]
-    public IReadOnlyList<string> List() => throw Errors.NotBuiltYet();
+    public IReadOnlyList<string> List() => TimeZones.Names;
 }
