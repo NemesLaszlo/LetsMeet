@@ -1,0 +1,39 @@
+.navigation {
+  margin-bottom: 1.5rem;
+}
+
+.row {
+  display: none;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--app-line);
+
+  @media (min-width: $sm) {
+    display: flex;
+  }
+}
+
+.place {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.625rem;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  color: var(--mantine-color-dimmed);
+  font-weight: 500;
+  text-decoration: none;
+
+  @mixin hover {
+    color: var(--mantine-color-text);
+  }
+
+  &[aria-current='page'] {
+    border-color: var(--app-accent);
+    color: var(--mantine-color-text);
+  }
+}
+
+.item[aria-current='page'] {
+  color: var(--mantine-color-anchor);
+  font-weight: 600;
+}

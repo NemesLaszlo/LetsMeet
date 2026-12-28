@@ -1,0 +1,25 @@
+.panel {
+  padding: 3rem 1rem;
+  text-align: center;
+}
+
+.icon {
+  color: var(--mantine-color-dimmed);
+}
+
+.action {
+  margin-top: 0.75rem;
+}
+
+.stale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 1rem;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border: 1px solid var(--app-line);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+}

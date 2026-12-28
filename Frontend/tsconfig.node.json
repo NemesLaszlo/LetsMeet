@@ -1,0 +1,8 @@
+{
+  // The tools: configuration files and the browser tests, which run in Node.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node", "vite/client"]
+  },
+  "include": ["*.ts", "vite", "e2e/**/*.ts"]
+}

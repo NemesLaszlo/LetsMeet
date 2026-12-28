@@ -1,0 +1,67 @@
+.connection:empty {
+  display: none;
+}
+
+.place {
+  outline: none;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &:empty {
+    display: none;
+  }
+
+  & > li + li {
+    border-top: 1px solid var(--mantine-color-default-border);
+  }
+}
+
+.comment {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding-block: 0.75rem;
+}
+
+.texts {
+  flex: 1;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+}
+
+.author {
+  /* As large as a finger needs, without moving the lines apart. */
+  min-width: 2.75rem;
+  margin-block: -0.625rem;
+  padding-block: 0.625rem;
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+
+  @mixin hover {
+    text-decoration: underline;
+  }
+}
+
+.body {
+  white-space: pre-line;
+  /* Long addresses are cut anywhere, words are not. */
+  overflow-wrap: anywhere;
+}
+
+/* A keyboard on the screen has a key for a new line, and no Shift that one can hold. */
+.hint {
+  @media (hover: none) {
+    display: none;
+  }
+}

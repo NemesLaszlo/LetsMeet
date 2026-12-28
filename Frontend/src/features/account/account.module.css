@@ -1,0 +1,16 @@
+/* A link that stands alone is as high as a button. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  min-height: 2.75rem;
+}
+
+.below {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+  border-top: 1px solid var(--app-line);
+  padding-top: 0.5rem;
+}

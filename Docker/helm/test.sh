@@ -1,0 +1,159 @@
+#!/bin/sh
+# Checks the chart without a cluster: what it makes, what it refuses, and what it tells the person who installs it.
+#   Docker/helm/test.sh
+# It needs Helm 3 or 4. Without it, a container does the same, here started in the folder of LetsMeet:
+#   docker run --rm --volume "$PWD/Docker/helm:/helm:ro" --entrypoint /helm/test.sh alpine/helm:4.3.3
+# With a folder after the command, it writes the objects of some installations into it, for a tool that knows the rules of Kubernetes.
+
+chart=$(dirname "$0")/letsmeet
+folder=$1
+failed=0
+# Git Bash on Windows would make a folder of Windows out of a path such as /etc/letsmeet in a value.
+export MSYS2_ARG_CONV_EXCL=settings
+
+ok() { printf 'ok      %s\n' "$1"; }
+wrong() { printf 'WRONG   %s\n' "$1"; printf '%s\n' "$2" | sed 's/^/        /'; failed=$((failed + 1)); }
+
+# The options of Helm are in one text, separated by spaces, so $1 has no quotes in all these functions.
+# shellcheck disable=SC2086
+render() { helm template letsmeet "$chart" --namespace letsmeet --kube-version 1.35.0 $1 2>&1; }
+
+# notes <options>: the text after an installation. Helm 3 shows it only with a cluster, so a copy of the chart gets one more template that
+# makes it part of the output.
+copy=$(mktemp -d)
+trap 'rm -rf "$copy"' EXIT
+cp -R "$chart" "$copy/letsmeet"
+printf 'notes: |\n%s\n' '{{ include (print .Template.BasePath "/NOTES.txt") . | indent 2 }}' > "$copy/letsmeet/templates/notes.yaml"
+# shellcheck disable=SC2086
+notes() { helm template letsmeet "$copy/letsmeet" --namespace letsmeet --kube-version 1.35.0 --show-only templates/notes.yaml $1 2>&1; }
+
+# has <what it proves> <text> <line that has to be in it>, and hasNot for the opposite. Spaces at the beginning of a line do not count.
+has() { if printf '%s\n' "$2" | sed 's/^[ -]*//' | grep -qxF -- "$3"; then ok "$1"; else wrong "$1" "missing: $3"; fi; }
+hasNot() { if printf '%s\n' "$2" | sed 's/^[ -]*//' | grep -qxF -- "$3"; then wrong "$1" "there is: $3"; else ok "$1"; fi; }
+
+# says <what it proves> <text> <part of it>, and saysNot for the opposite.
+says() { case $2 in *"$3"*) ok "$1" ;; *) wrong "$1" "missing: $3
+$2" ;; esac; }
+saysNot() { case $2 in *"$3"*) wrong "$1" "there is: $3" ;; *) ok "$1" ;; esac; }
+
+# refuses <part of the reason> <options> <the same options with the fault corrected>. The second installation has to work, otherwise the
+# first one could have been refused for something else.
+refuses() {
+    if out=$(render "$2"); then wrong "refused: $1" "accepted: $2"; else says "refused: $1" "$out" "$1"; fi
+    if out=$(render "$3"); then ok "         and accepted when corrected"; else wrong "accepted: $3" "$out"; fi
+}
+
+# keep <name> <objects>: writes them into the folder of the command.
+keep() { [ -z "$folder" ] || printf '%s\n' "$2" > "$folder/$1.yaml"; }
+
+echo "The chart"
+if out=$(helm lint --strict "$chart" 2>&1); then ok "helm lint"; else wrong "helm lint" "$out"; fi
+
+echo "Without any value"
+out=$(render "")
+keep default "$out"
+has "one server" "$out" "replicas: 1"
+hasNot "no ingress" "$out" "kind: Ingress"
+hasNot "no Secret of its own" "$out" "kind: Secret"
+has "the file system is read-only" "$out" "readOnlyRootFilesystem: true"
+has "not root" "$out" "runAsNonRoot: true"
+has "a folder for temporary files" "$out" "mountPath: /tmp/letsmeet"
+has "which is empty at the start" "$out" "emptyDir:"
+has "a volume for the data" "$out" "mountPath: /app/data"
+has "that Helm never deletes" "$out" "helm.sh/resource-policy: keep"
+has "the old server stops first, because of SQLite" "$out" "type: Recreate"
+has "a wait before the stop" "$out" "preStop:"
+has "of 5 seconds" "$out" "seconds: 5"
+has "and 45 for the whole stop" "$out" "terminationGracePeriodSeconds: 45"
+has "a check of the start" "$out" "startupProbe:"
+has "a check before it gets requests" "$out" "path: /health/ready"
+has "a check whether it hangs" "$out" "livenessProbe:"
+has "no image of a stranger from Docker Hub" "$out" "imagePullPolicy: Never"
+
+echo "Several servers with everything"
+several="--set replicas=2,database.type=Postgres,cache.type=Redis,files.type=AmazonS3"
+web="--set publicUrl=https://letsmeet.example.com,trustedProxies[0]=10.244.0.0/16"
+out=$(render "$several $web --set ingress.enabled=true,ingress.tlsSecretName=letsmeet-tls,mail.host=smtp.example.com \
+    --set secrets[0]=letsmeet-secrets,secretFiles[0]=letsmeet-key \
+    --set image.repository=registry.example.com/letsmeet,settings.PhotoSettings.MaxUploadSize=10000000 \
+    --set env[0].name=ConnectionStrings__InternalDb,env[0].valueFrom.secretKeyRef.name=database,env[0].valueFrom.secretKeyRef.key=url")
+keep several "$out"
+has "a data folder for what does not have to last" "$out" "mountPath: /app/data"
+has "two servers" "$out" "replicas: 2"
+has "the new server starts first" "$out" "type: RollingUpdate"
+hasNot "no volume that has to be kept" "$out" "kind: PersistentVolumeClaim"
+has "the host of the ingress is that of publicUrl" "$out" "host: letsmeet.example.com"
+has "the Secret is named" "$out" "name: letsmeet-secrets"
+has "the Secret with files too" "$out" "secretName: letsmeet-key"
+has "and it becomes a folder" "$out" "mountPath: /etc/letsmeet/letsmeet-key"
+hasNot "and not made" "$out" "kind: Secret"
+has "the proxies arrive" "$out" 'HttpSettings__TrustedProxies__0: "10.244.0.0/16"'
+has "the image comes from the registry" "$out" "imagePullPolicy: IfNotPresent"
+has "a setting with a large number arrives" "$out" 'PhotoSettings__MaxUploadSize: "10000000"'
+
+echo "The directory of a company"
+out=$(render "--set secretFiles[0]=company-ca,secrets[0]=letsmeet-secrets,settings.LoginSettings.Directory.Enabled=true \
+    --set settings.LoginSettings.Directory.CaCertificatesPath=/etc/letsmeet/company-ca")
+keep directory "$out"
+has "the certificate of its authority becomes a folder" "$out" "mountPath: /etc/letsmeet/company-ca"
+has "from the Secret" "$out" "secretName: company-ca"
+has "that the application looks into" "$out" 'LoginSettings__Directory__CaCertificatesPath: "/etc/letsmeet/company-ca"'
+has "the login is switched on" "$out" 'LoginSettings__Directory__Enabled: "true"'
+
+echo "Several servers with a shared folder"
+shared="--set replicas=2,database.type=Postgres,cache.type=Redis,data.accessMode=ReadWriteMany"
+out=$(render "$shared")
+keep shared "$out"
+has "the new server starts first" "$out" "type: RollingUpdate"
+has "the volume can be shared" "$out" "ReadWriteMany"
+has "each server has a log file of its own, outside of it" "$out" "Serilog__WriteTo__1__Args__path: /tmp/letsmeet/Logs/log-.txt"
+has "a disk for one node makes the old server stop first" "$(render "--set database.type=Postgres")" "type: Recreate"
+hasNot "a volume that exists is not made again" "$(render "--set data.existingClaim=my-disk")" "kind: PersistentVolumeClaim"
+
+echo "What it refuses"
+refuses "database.type is Sqlite: only one server can use that file" \
+    "$several --set database.type=Sqlite" "$several"
+refuses "cache.type is InMemory: a server would not hear of the comments" \
+    "$several --set cache.type=InMemory" "$several"
+refuses "data.accessMode is ReadWriteOnce: servers on other nodes could not reach the files" \
+    "$shared --set data.accessMode=ReadWriteOnce" "$shared"
+refuses "ingress.enabled is true, but publicUrl is empty" \
+    "--set ingress.enabled=true $web --set publicUrl=" "--set ingress.enabled=true $web"
+refuses "ingress.enabled is true, but trustedProxies is empty" \
+    "--set ingress.enabled=true $web --set trustedProxies=null" "--set ingress.enabled=true $web"
+refuses "mail.host is set, but publicUrl is empty" \
+    "--set mail.host=smtp.example.com" "--set mail.host=smtp.example.com,publicUrl=https://letsmeet.example.com"
+refuses "Set database.type instead" \
+    "--set settings.ConnectionStrings.InternalDbType=Postgres" "--set settings.ConnectionStrings.Schema=letsmeet"
+refuses "Set cache.type instead" \
+    "--set env[0].name=cachesettings__type,env[0].value=Redis" "--set env[0].name=Serilog__MinimumLevel__Default,env[0].value=Debug"
+refuses "FileStorage__AmazonS3__SecretKey is a secret" \
+    "--set files.type=AmazonS3,settings.FileStorage.AmazonS3.SecretKey=x" "--set files.type=AmazonS3,settings.FileStorage.AmazonS3.BucketName=x"
+refuses "LoginSettings__Directory__Password is a secret" \
+    "--set settings.LoginSettings.Directory.Password=x" "--set settings.LoginSettings.Directory.User=x"
+refuses "ConnectionStrings__InternalDb is a secret" \
+    "--set env[0].name=ConnectionStrings__InternalDb,env[0].value=x" \
+    "--set env[0].name=ConnectionStrings__InternalDb,env[0].valueFrom.secretKeyRef.name=x,env[0].valueFrom.secretKeyRef.key=x"
+# These come from values.schema.json, in the words of Helm.
+refuses "replica" "--set replica=2" "--set replicas=1"
+refuses "publicUrl" "--set publicUrl=https://example.com/letsmeet" "--set publicUrl=https://letsmeet.example.com"
+refuses "database" "--set database.type=postgres" "--set database.type=Postgres"
+refuses "secretFiles" "--set secretFiles[0]=../../app" "--set secretFiles[0]=letsmeet-key"
+
+echo "What it tells"
+out=$(notes "")
+says "the installation is done" "$out" "LetsMeet is installed"
+says "create the administrator first" "$out" "Create the administrator right after the installation, before the application is reachable"
+says "how to get there" "$out" "kubectl port-forward service/letsmeet 8080:80 --namespace letsmeet"
+saysNot "nothing about sticky sessions with one server" "$out" "STICKY SESSIONS"
+says "sticky sessions with several" "$(notes "$several")" "STICKY SESSIONS"
+out=$(notes "$several --set comments.transports.serverSentEvents=false,comments.transports.longPolling=false")
+says "one more installation with several" "$out" "LetsMeet is installed"
+saysNot "but nothing about them when the comments only use WebSockets" "$out" "STICKY SESSIONS"
+says "hurry when others can reach it already" "$(notes "$web --set ingress.enabled=true")" "Do it now"
+out=$(notes "$web --set ingress.enabled=true --is-upgrade")
+says "the address after an update" "$out" "https://letsmeet.example.com"
+saysNot "and nothing about the administrator" "$out" "ADMINISTRATOR"
+
+if [ "$failed" -gt 0 ]; then echo "$failed checks failed."; exit 1; fi
+echo "All checks passed."

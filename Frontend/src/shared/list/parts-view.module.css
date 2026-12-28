@@ -1,0 +1,10 @@
+.next {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  text-align: center;
+
+  &:has(button) {
+    margin-top: 1rem;
+  }
+}

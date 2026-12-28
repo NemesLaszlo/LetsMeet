@@ -1,0 +1,30 @@
+.facts {
+  display: grid;
+  align-content: start;
+  gap: 0.875rem;
+
+  @media (min-width: $md) {
+    grid-area: facts;
+    align-self: start;
+  }
+}
+
+.fact {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.icon {
+  margin-top: 0.125rem;
+  color: var(--mantine-color-dimmed);
+}
+
+.attendance {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.actions:empty {
+  display: none;
+}

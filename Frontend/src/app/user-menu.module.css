@@ -1,0 +1,22 @@
+.trigger {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  line-height: 0;
+}
+
+.menu {
+  min-width: 15rem;
+  max-width: calc(100vw - 2rem);
+  /* On a low screen the menu scrolls instead of ending below the edge. */
+  max-height: calc(100dvh - 5rem);
+  overflow-y: auto;
+}
+
+.name {
+  color: var(--mantine-color-text);
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+}

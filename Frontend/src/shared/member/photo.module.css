@@ -1,0 +1,14 @@
+.picture,
+.missing {
+  display: block;
+  width: 100%;
+  border-radius: var(--mantine-radius-md);
+  aspect-ratio: 1;
+  background: var(--mantine-color-default-hover);
+}
+
+.missing {
+  display: grid;
+  color: var(--mantine-color-dimmed);
+  place-items: center;
+}

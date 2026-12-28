@@ -1,0 +1,26 @@
+.badge {
+  display: inline-block;
+  flex: none;
+  max-width: 100%;
+  min-width: 1.5rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--mantine-radius-sm);
+  background: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-5));
+  color: light-dark(var(--mantine-color-gray-8), var(--mantine-color-gray-2));
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  /* Not in the middle of a word when a table is narrow. */
+  overflow-wrap: break-word;
+
+  &[data-tone='accent'] {
+    background: light-dark(var(--mantine-color-teal-0), var(--mantine-color-teal-9));
+    color: light-dark(var(--mantine-color-teal-7), var(--mantine-color-teal-1));
+  }
+
+  &[data-tone='danger'] {
+    background: light-dark(var(--mantine-color-red-0), var(--mantine-color-red-9));
+    color: light-dark(var(--mantine-color-red-8), var(--mantine-color-red-0));
+  }
+}

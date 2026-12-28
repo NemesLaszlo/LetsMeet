@@ -1,0 +1,81 @@
+/* The width of the matrix counts and not the one of the screen, because it is also in dialogs. */
+.matrix {
+  display: grid;
+  gap: 1.5rem;
+  container-type: inline-size;
+}
+
+.group {
+  min-width: 0;
+  margin: 0;
+}
+
+.title {
+  padding: 0;
+  margin-bottom: 0.5rem;
+  font-size: var(--mantine-font-size-md);
+  font-weight: 600;
+}
+
+.rows {
+  display: grid;
+  gap: 0.5rem;
+}
+
+/* A card, with the checkbox on the left. */
+.row {
+  padding: 0.25rem 1rem;
+  border: 1px solid var(--app-line);
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+
+  &:has(:enabled) {
+    @mixin hover {
+      background: var(--mantine-color-default-hover);
+    }
+  }
+}
+
+.texts {
+  flex: 1;
+  min-width: 0;
+}
+
+.label {
+  display: grid;
+}
+
+.name {
+  /* Also in the row that is always ticked: being fixed is no reason to be hard to read. */
+  color: var(--mantine-color-text);
+  font-weight: 500;
+}
+
+.allows {
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-sm);
+}
+
+/* With enough room, one table: the names below each other, and the sentences next to them. */
+@container (min-width: 36rem) {
+  .rows {
+    gap: 0;
+    overflow: hidden;
+    border: 1px solid var(--app-line);
+    border-radius: var(--mantine-radius-md);
+  }
+
+  .row {
+    border-width: 0;
+    border-radius: 0;
+
+    & + & {
+      border-top-width: 1px;
+    }
+  }
+
+  .label {
+    grid-template-columns: 11rem 1fr;
+    column-gap: 1rem;
+  }
+}

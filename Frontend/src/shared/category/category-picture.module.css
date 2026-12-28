@@ -1,0 +1,20 @@
+.picture {
+  display: block;
+  border-radius: var(--mantine-radius-md);
+  object-fit: cover;
+
+  &[data-shape='band'] {
+    width: 100%;
+    /* As it is drawn. Cut to a lower band, a bottle would lose its neck. */
+    aspect-ratio: 3;
+  }
+
+  &[data-shape='tile'] {
+    width: 4rem;
+    height: 4rem;
+  }
+
+  @mixin dark {
+    filter: brightness(0.8);
+  }
+}

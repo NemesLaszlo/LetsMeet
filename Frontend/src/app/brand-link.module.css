@@ -1,0 +1,26 @@
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 2.75rem;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--mantine-color-text);
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  & img {
+    flex: none;
+    width: 1.875rem;
+    height: 1.875rem;
+    object-fit: contain;
+  }
+
+  & span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

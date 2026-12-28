@@ -1,0 +1,8 @@
+.head {
+  margin-bottom: 1.25rem;
+}
+
+.texts {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
