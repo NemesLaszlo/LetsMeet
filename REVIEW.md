@@ -19,7 +19,7 @@ unless the owner accepts it with the reason recorded.
 
 On top of those in `.claude/skills/review-code/lenses.md`:
 
-- **Accounts:** login, sessions, roles, everything that uses `submodules/CommonLibraries` for them.
+- **Accounts:** login, sessions, permissions, everything that uses `submodules/CommonLibraries` for them.
 - **Activities and photos:** who may change, join, see and delete; comments and reporting.
 - **Stored data:** migrations, deleting an account, clean-up jobs.
 - **Exposure:** `Docker/`, workflows, headers, proxies.
