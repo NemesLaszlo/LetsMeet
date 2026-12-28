@@ -94,6 +94,36 @@ inBothThemes(() => {
     );
   });
 
+  test('permissions, with the keyboard and with a finger', async ({ page }) => {
+    const matrix = page.locator('section', {
+      has: page.getByRole('heading', { name: 'Permissions' }),
+    });
+    const box = (name: string) => matrix.getByRole('checkbox', { name });
+    await expect(box('Basic access')).toBeDisabled();
+    await box('See users').focus();
+    await page.keyboard.press('Tab');
+    await expect(box('Manage users')).toBeFocused();
+    await page.keyboard.press('Space');
+    await expect(box('See users')).toBeChecked();
+    // The whole row can be pressed, also its sentence.
+    await matrix.getByText(/^Do everything/).click();
+    await expect(box('Moderator')).toBeChecked();
+    await box('Status').press('Space');
+    await expect(box('Administrator')).not.toBeChecked();
+    await expect(box('Moderator')).toBeChecked();
+    await expectAccessible(page);
+    await shoot(page, 'permissions', { part: matrix });
+
+    await matrix.getByRole('button', { name: 'Open them in a dialog' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Permissions of Ida Novak' });
+    await expect(dialog.getByRole('checkbox', { name: 'Audit' })).toBeChecked();
+    await page.waitForTimeout(300);
+    await expectLargeTargets(page);
+    await expectNoSidewaysScroll(page);
+    await expectAccessible(page, outside);
+    await shoot(page, 'permissions-dialog');
+  });
+
   test('a list to choose from', async ({ page }) => {
     await page.getByRole('combobox', { name: 'Time zone' }).click();
     await expect(page.getByRole('option', { name: 'Asia/Tokyo' })).toBeVisible();

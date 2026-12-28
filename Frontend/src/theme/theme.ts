@@ -96,11 +96,11 @@ export const theme = createTheme({
     }),
     Checkbox: Checkbox.extend({
       defaultProps: { size: 'md' },
-      classNames: { inner: classes.control, label: classes.controlLabel },
+      classNames: { inner: classes.control, input: classes.box, label: classes.controlLabel },
     }),
     Radio: Radio.extend({
       defaultProps: { size: 'md' },
-      classNames: { inner: classes.control, label: classes.controlLabel },
+      classNames: { inner: classes.control, radio: classes.box, label: classes.controlLabel },
     }),
     Switch: Switch.extend({
       defaultProps: { size: 'md' },

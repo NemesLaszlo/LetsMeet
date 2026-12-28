@@ -4,6 +4,7 @@ import type { AppInfo, Credentials, FirstAdministrator, SignInMethods } from '..
 import { refuse } from '../../mocks/answers';
 import type { World } from '../../mocks/handlers';
 import { people, type Person } from '../../mocks/people';
+import { holding } from '../../mocks/permissions';
 
 /** The public part of the server. Every name of a demo person signs in, and the password "wrong" is refused. */
 export function accountMocks(world: World): RequestHandler[] {
@@ -63,7 +64,7 @@ export function accountMocks(world: World): RequestHandler[] {
         displayName: userName,
         email,
         emailConfirmed: false,
-        roles: ['Member', 'Admin'],
+        permissions: holding('SuperAdmin'),
         mainPhotoId: null,
       };
       return signedIn(world.user);

@@ -1,6 +1,7 @@
 import { type QueryClient, queryOptions } from '@tanstack/react-query';
 import { AppError } from '../../api/app-error';
-import { type Role, server, type User } from '../../api/server';
+import { server, type User } from '../../api/server';
+import type { Permission } from '../permissions/texts';
 
 export interface Session {
   user: User | null;
@@ -30,9 +31,9 @@ export const signInMethodsQuery = queryOptions({
   queryFn: ({ signal }) => server.signInMethods(signal),
 });
 
-/** A moderator does everything a member does, an administrator also everything a moderator does. */
-export function hasRole({ roles }: User, role: Role): boolean {
-  return role === 'Member' || roles.includes('Admin') || roles.includes(role);
+/** Never ask for `SuperAdmin` as well: the list of an administrator already has every permission in it. */
+export function hasPermission({ permissions }: User, permission: Permission): boolean {
+  return permissions.includes(permission);
 }
 
 /** Reads who is signed in now. Call it after the server has accepted a sign-in. */

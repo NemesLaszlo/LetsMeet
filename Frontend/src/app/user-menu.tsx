@@ -13,7 +13,7 @@ import { Badge } from '../shared/badge';
 import { MemberAvatar } from '../shared/member-avatar';
 import { useOpenReports } from '../shared/open-reports';
 import { paths } from '../shared/paths';
-import { hasRole, signOut } from '../shared/session/session';
+import { signOut } from '../shared/session/session';
 import { useUser } from '../shared/session/user-context';
 import { useAction } from '../shared/use-action';
 import { menuPlaces } from './navigation';
@@ -57,19 +57,17 @@ export function UserMenu() {
         >
           Activities
         </Menu.Item>
-        {menuPlaces(user.id)
-          .filter(({ role = 'Member' }) => hasRole(user, role))
-          .map(({ label, path, icon: Icon, counts }) => (
-            <Menu.Item
-              key={path}
-              component={Link}
-              to={path}
-              leftSection={<Icon size={20} aria-hidden />}
-              rightSection={counts && openReports > 0 && <Badge tone="accent">{openReports}</Badge>}
-            >
-              {label}
-            </Menu.Item>
-          ))}
+        {menuPlaces(user).map(({ label, path, icon: Icon, counts }) => (
+          <Menu.Item
+            key={path}
+            component={Link}
+            to={path}
+            leftSection={<Icon size={20} aria-hidden />}
+            rightSection={counts && openReports > 0 && <Badge tone="accent">{openReports}</Badge>}
+          >
+            {label}
+          </Menu.Item>
+        ))}
         <Menu.Divider />
         <Menu.Label>Colors</Menu.Label>
         <Menu.RadioGroup

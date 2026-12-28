@@ -6,7 +6,6 @@ import { Link, NavLink, Outlet } from 'react-router';
 import { Badge } from '../shared/badge';
 import { useOpenReports } from '../shared/open-reports';
 import { paths } from '../shared/paths';
-import { hasRole } from '../shared/session/session';
 import { useUser } from '../shared/session/user-context';
 import { BrandLink } from './brand-link';
 import { Footer } from './footer';
@@ -62,19 +61,17 @@ function HeaderNavigation() {
   const openReports = useOpenReports();
   return (
     <nav className={classes.places} aria-label="Main">
-      {headerPlaces
-        .filter(({ role = 'Member' }) => hasRole(user, role))
-        .map(({ label, path, counts }) => (
-          <NavLink key={path} to={path} className={classes.place}>
-            {label}
-            {counts && openReports > 0 && (
-              <Badge tone="accent">
-                {openReports}
-                <span className={classes.hidden}> open reports</span>
-              </Badge>
-            )}
-          </NavLink>
-        ))}
+      {headerPlaces(user).map(({ label, path, counts }) => (
+        <NavLink key={path} to={path} className={classes.place}>
+          {label}
+          {counts && openReports > 0 && (
+            <Badge tone="accent">
+              {openReports}
+              <span className={classes.hidden}> open reports</span>
+            </Badge>
+          )}
+        </NavLink>
+      ))}
     </nav>
   );
 }

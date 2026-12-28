@@ -14,9 +14,11 @@ import {
 const member = { user: 'bob' };
 const moderator = { user: 'sam' };
 const administrator = { user: 'ava' };
+const auditReader = { user: 'ida' };
 
 checkPages([
   { name: 'not-found', path: '/no-such-page', heading: 'Page not found', scenario: member },
+  { name: 'forbidden', path: '/admin/users', heading: 'You may not open this', scenario: member },
   {
     name: 'long-name',
     path: '/activities',
@@ -80,6 +82,15 @@ test('goes through the administration at every size', async ({ page, isMobile })
     await expect(page).toHaveTitle(`${name} · LetsMeet`);
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
   }
+});
+
+test('somebody who only reads the audit finds only the audit', async ({ page }) => {
+  await open(page, '/activities', auditReader);
+  await page.getByRole('button', { name: 'Menu of Ida Novak' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Moderation' })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: 'Administration' }).click();
+  await ready(page, 'Audit');
+  await expect(page.getByRole('navigation', { name: 'Administration' })).toHaveCount(0);
 });
 
 test('everything can be reached with the keyboard', async ({ page }) => {

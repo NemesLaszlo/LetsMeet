@@ -1,5 +1,5 @@
 import { Button } from '@mantine/core';
-import { IconAlertTriangle, IconZoomQuestion } from '@tabler/icons-react';
+import { IconAlertTriangle, IconLock, IconZoomQuestion } from '@tabler/icons-react';
 import { Link } from 'react-router';
 import { startPage } from '../shared/brand';
 import { Page } from '../shared/page';
@@ -18,6 +18,25 @@ export function NotFoundPage() {
         }
       >
         The address may have a mistake in it, or the page was removed.
+      </StatePanel>
+    </Page>
+  );
+}
+
+/** The page is there, but not for this person. The server would refuse its data too. */
+export function ForbiddenPage() {
+  return (
+    <Page title="You may not open this">
+      <StatePanel
+        icon={IconLock}
+        title="Your account has no permission for this page"
+        action={
+          <Button component={Link} to={startPage}>
+            Go to the activities
+          </Button>
+        }
+      >
+        If you need it for your work, ask an administrator for the permission.
       </StatePanel>
     </Page>
   );

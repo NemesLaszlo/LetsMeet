@@ -7,8 +7,6 @@ import { request } from './request';
  * callers use `src/api/generated/`. A feature writes no calls of its own before that.
  */
 
-export type Role = 'Member' | 'Moderator' | 'Admin';
-
 /** `GET /api/account/me` */
 export interface User {
   id: string;
@@ -16,7 +14,14 @@ export interface User {
   displayName: string;
   email: string | null;
   emailConfirmed: boolean;
-  roles: Role[];
+  /** All that the person may do. What a permission includes is in the list too, and everybody has `Public`. */
+  permissions: string[];
+}
+
+/** An entry of `GET /api/account/permissions`: a permission of the server, with everything that it includes. */
+export interface OfferedPermission {
+  name: string;
+  includes: string[];
 }
 
 /** `GET /api/account/methods`: what the sign-in page can offer. */

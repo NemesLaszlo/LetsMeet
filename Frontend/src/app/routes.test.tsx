@@ -1,13 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { holding } from '../mocks/permissions';
 import { openApp } from '../mocks/render';
+import { type Permission, permissionTexts } from '../shared/permissions/texts';
 
 it.each([
-  ['bob', '/moderation'],
-  ['bob', '/moderation/1'],
-  ['bob', '/admin/users'],
-  ['sam', '/admin'],
-  ['sam', '/admin/audit'],
   ['ava', '/admin/nothing'],
   ['bob', '/nothing'],
 ])('for %s there is no page at %s', async (user, path) => {
@@ -18,16 +15,64 @@ it.each([
 it.each([
   ['bob', '/', '/activities'],
   ['ava', '/admin', '/admin/users'],
+  ['ida', '/admin', '/admin/audit'],
 ])('for %s %s leads to %s', async (user, from, to) => {
   const { address } = openApp(from, { user });
   await waitFor(() => expect(address()).toBe(to));
 });
 
+const pages: [Permission, path: string, heading: string][] = [
+  ['Moderator', '/moderation', 'Moderation'],
+  ['Moderator', '/moderation/1', 'Report'],
+  ['UserReader', '/admin/users', 'Users'],
+  ['AuditReader', '/admin/audit', 'Audit'],
+  ['ErrorAuditReader', '/admin/errors', 'API errors'],
+  ['LogFilesReader', '/admin/logs', 'Log files'],
+  ['StatusReader', '/admin/status', 'Status'],
+  ['SuperAdmin', '/admin/settings', 'Settings'],
+];
+
+describe('a permission opens its own pages and nothing else', () => {
+  const all = Object.keys(permissionTexts) as Permission[];
+  it.each(all)('%s', async (holds) => {
+    const { router } = openApp('/activities', { user: 'bob', holds });
+    await screen.findByRole('heading', { level: 1, name: 'Activities' });
+    const opened = holding(holds);
+    for (const [needed, path, heading] of pages) {
+      await act(() => router.navigate(path));
+      const expected = opened.includes(needed) ? heading : 'You may not open this';
+      await waitFor(() =>
+        expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(expected),
+      );
+    }
+  });
+});
+
+it('the administration is closed for people without any of its pages', async () => {
+  openApp('/admin', { user: 'sam' });
+  expect(
+    await screen.findByRole('heading', { level: 1, name: 'You may not open this' }),
+  ).toBeInTheDocument();
+});
+
+it('the administration shows only the pages that the person can open', async () => {
+  openApp('/admin/users', { user: 'ava' });
+  const navigation = await screen.findByRole('navigation', { name: 'Administration' });
+  expect(within(navigation).getAllByRole('link')).toHaveLength(6);
+  cleanup();
+
+  // With a single page there is nothing to choose.
+  openApp('/admin/audit', { user: 'ida' });
+  await screen.findByRole('heading', { level: 1, name: 'Audit' });
+  expect(screen.queryByRole('navigation', { name: 'Administration' })).not.toBeInTheDocument();
+});
+
 it.each([
   ['bob', ['Activities'], ['My page', 'Account']],
+  ['ida', ['Activities'], ['My page', 'Account', 'Administration']],
   ['sam', ['Activities', 'Moderation'], ['My page', 'Account', 'Moderation']],
   ['ava', ['Activities', 'Moderation'], ['My page', 'Account', 'Moderation', 'Administration']],
-])('%s sees the places for the role', async (userName, header, menu) => {
+])('%s sees the places that are open to this person', async (userName, header, menu) => {
   const { user } = openApp('/activities', { user: userName });
   const navigation = await screen.findByRole('navigation', { name: 'Main' });
   const links = within(navigation).getAllByRole('link');

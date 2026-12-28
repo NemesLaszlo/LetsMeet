@@ -6,7 +6,7 @@ import type { World } from '../../mocks/handlers';
 export function moderationMocks(world: World): RequestHandler[] {
   return [
     http.all('*/api/moderation/*', () =>
-      world.user!.roles.some((role) => role !== 'Member')
+      world.user!.permissions.includes('Moderator')
         ? undefined
         : refuse(403, 'NotAllowed', 'Only moderators can do this.'),
     ),

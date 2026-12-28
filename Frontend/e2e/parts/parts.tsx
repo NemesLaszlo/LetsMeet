@@ -34,6 +34,8 @@ import { PasswordField } from '../../src/shared/form/password-field';
 import { MemberAvatar } from '../../src/shared/member-avatar';
 import { Page } from '../../src/shared/page';
 import { Pager } from '../../src/shared/pager';
+import { PermissionMatrix } from '../../src/shared/permissions/permission-matrix';
+import { permissionTexts } from '../../src/shared/permissions/texts';
 import { ErrorPanel } from '../../src/shared/states/error-panel';
 import { StatePanel } from '../../src/shared/states/state-panel';
 import { toasts } from '../../src/shared/toasts';
@@ -101,7 +103,7 @@ export function Parts() {
                   ),
                 },
                 { label: 'Email', show: ({ email }) => email },
-                { label: 'Role', show: ({ role }) => <Badge>{role}</Badge> },
+                { label: 'Permission', show: ({ holds }) => <Badge>{holds}</Badge> },
                 { label: 'Comments', show: ({ comments }) => comments, align: 'end' },
               ]}
               actions={({ name }) => (
@@ -111,6 +113,9 @@ export function Parts() {
               )}
             />
             <Pager total={42} pageSize={20} />
+          </Section>
+          <Section title="Permissions">
+            <Permissions />
           </Section>
           <Section title="Categories">
             <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>
@@ -155,12 +160,24 @@ export function Parts() {
 }
 
 const rows = [
-  { name: 'Ava Moreno', email: 'ava@example.com', role: 'Admin', comments: 12, photo: 'ava' },
-  { name: 'Tom Adeyemi', email: 'tom@example.com', role: 'Member', comments: 4, photo: null },
+  {
+    name: 'Ava Moreno',
+    email: 'ava@example.com',
+    holds: 'Administrator',
+    comments: 12,
+    photo: 'ava',
+  },
+  {
+    name: 'Tom Adeyemi',
+    email: 'tom@example.com',
+    holds: 'Basic access',
+    comments: 4,
+    photo: null,
+  },
   {
     name: 'Maximiliana Featherstonehaugh-Wolfeschlegelstein',
     email: 'maximiliana.featherstonehaugh-wolfeschlegelstein@example.com',
-    role: 'Moderator',
+    holds: 'Moderator',
     comments: 1088,
     photo: 'mia',
   },
@@ -214,6 +231,36 @@ function FieldsForm() {
       </SimpleGrid>
       <PasswordField label="Password" {...form.getInputProps('password')} />
     </Form>
+  );
+}
+
+const permissions = Object.keys(permissionTexts);
+/** In an application this list comes from the server. */
+const offered = permissions.map((name) => {
+  if (name === 'SuperAdmin') return { name, includes: permissions.filter((one) => one !== name) };
+  if (name === 'UserAdmin') return { name, includes: ['Public', 'UserReader'] };
+  return { name, includes: name === 'Public' ? [] : ['Public'] };
+});
+
+function Permissions() {
+  const [value, setValue] = useState(['AuditReader']);
+  const matrix = <PermissionMatrix offered={offered} value={value} onChange={setValue} />;
+  const [opened, setOpened] = useState(false);
+  return (
+    <>
+      {matrix}
+      <Button variant="default" onClick={() => setOpened(true)} w="fit-content">
+        Open them in a dialog
+      </Button>
+      <Dialog
+        title="Permissions of Ida Novak"
+        size="xl"
+        opened={opened}
+        onClose={() => setOpened(false)}
+      >
+        {matrix}
+      </Dialog>
+    </>
   );
 }
 

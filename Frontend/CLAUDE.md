@@ -61,8 +61,9 @@ who needs a change there, or a new shared part, asks for it instead of making it
 2. Write the page in the folder of its feature, exported as `Component`, with everything inside `<Page title="…">`. The title is there in every
    state, also while the data loads.
 3. Name it in the `routes.tsx` of the feature with `lazy: () => import('./my-page')`. The six administration pages and the moderation pages
-   are behind their role already.
-4. Give it a unit test with `openApp('/its/address', { user: 'bob' })` from `src/mocks/render.tsx`, and correct its line in the
+   are behind their permission already. Without it the person sees "You may not open this".
+4. Give it a unit test with `openApp('/its/address', { user: 'bob' })` from `src/mocks/render.tsx`. `holds: 'AuditReader'` in the
+   scenario gives the person this permission instead of the usual one. Then correct its line in the
    `pages.test.tsx` of the feature when the title is no longer the one of the empty page.
 5. Give it a line in `checkPages([...])` in the browser tests of the feature. This checks the heading, errors in the console, sideways
    scrolling, targets of 44 pixels and axe, in light and dark at four sizes.
@@ -80,6 +81,22 @@ who needs a change there, or a new shared part, asks for it instead of making it
 6. After a change, `invalidateQueries` the keys that show it. Closing a report also invalidates `openReportsQuery`.
 7. Test the page in its four states, with `broken: [{ path: '/api/…', how: 500 }]`, `'offline'` and `'hang'` in the scenario.
 
+## Add a permission
+
+The server says which permissions there are, what each one includes and which ones a person has. The frontend has only their texts.
+
+1. The server comes first: the value in its enum and its line in `PermissionTree`. Until the generated client is there, add it to
+   `src/mocks/permissions.ts` too, with everything that it includes.
+2. Give it an entry in `src/shared/permissions/texts.ts`: its group, a short name, and one sentence that says what somebody with it can do.
+   It is in the table of permissions then, and `Permission` knows its name. A test fails when a permission has no text.
+3. If it opens a page of the administration, name it at the page in `src/app/navigation.ts`. The navigation, `/admin` and the guard follow. Any
+   other page goes behind `<RequirePermission permission="…">` in `src/app/routes.tsx`, and its place in the navigation names the same one.
+4. For a button inside a page, ask `hasPermission(useUser(), '…')`. Ask for the one permission that is needed and never for `SuperAdmin` as well.
+5. Add the page to the list in `src/app/routes.test.tsx`, which opens every page with every permission. Give the demo data a person with
+   the permission in `src/mocks/people.ts` if it is a kind of work of its own.
+
+Hiding something is only for the eyes. The server refuses everybody without the permission.
+
 ## Shared parts
 
 | Part | Use |
@@ -95,8 +112,9 @@ who needs a change there, or a new shared part, asks for it instead of making it
 | `<QueryView>`, `<StatePanel>`, `<ErrorPanel>` | the states of a page |
 | `<DataTable>`, `<Pager>` | rows with several values, as cards on a phone; pages of a list |
 | `DatePicker`, `DateTimePicker`, `TimePicker` of `@mantine/dates` | the theme gives them their sizes, names and AM/PM. Import them in the page that needs them, because they are large |
+| `<PermissionMatrix offered value onChange>` | the table of permissions with checkboxes, cards where it is narrow. `offered` is the list of the server. In a `<Dialog>` give the dialog `size="xl"` |
 | `<Badge tone>`, `<MemberAvatar>`, `<CategoryPicture>` | the one badge, the photo or first letters of a member, the drawing of a category |
-| `useUser()`, `hasRole(user, role)` | who is signed in. An administrator is also a moderator |
+| `useUser()`, `hasPermission(user, permission)` | who is signed in and what they may do. Everybody has `Public`, an administrator has all |
 
 ## Rules that are easy to break
 
@@ -128,6 +146,7 @@ who needs a change there, or a new shared part, asks for it instead of making it
 
 `src/api/server.ts` is the one place that the generated client replaces. It holds the calls of the frame and of the sign-in page, written after
 the plan and the account library, and nothing has checked them against a server. `src/api/request.ts` shows the two rules that the generated
-client has to get: no answer is the error `offline`, and a refused one goes through `errorFromAnswer`.
+client has to get: no answer is the error `offline`, and a refused one goes through `errorFromAnswer`. With the client, take the names of the
+permissions from it: `satisfies Record<…>` in `texts.ts` then finds a missing text while compiling.
 
 Pages that show "Not built yet" have their address, title and navigation already. `NotBuiltYet` goes away with the last one.

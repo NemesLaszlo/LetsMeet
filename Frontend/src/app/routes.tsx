@@ -9,9 +9,9 @@ import { moderationRoutes } from '../features/moderation/routes';
 import { startPage } from '../shared/brand';
 import { paths } from '../shared/paths';
 import { AccountLayout } from './account-layout';
-import { AdminLayout } from './admin-layout';
+import { AdminLayout, FirstAdminPage } from './admin-layout';
 import { NotFoundPage, PageError } from './error-pages';
-import { RequireRole, RequireSignedIn } from './guards';
+import { RequirePermission, RequireSignedIn } from './guards';
 import { AppLoading, Root } from './root';
 import { Shell } from './shell';
 
@@ -38,14 +38,12 @@ export const routes: RouteObject[] = [
               ...activityRoutes,
               ...memberRoutes,
               ...ownAccountRoutes,
-              { element: <RequireRole role="Moderator" />, children: moderationRoutes },
               {
-                element: <RequireRole role="Admin" />,
-                children: [
-                  { path: paths.administration, element: <Navigate replace to={paths.users} /> },
-                  { element: <AdminLayout />, children: inFrame([...userRoutes, ...adminRoutes]) },
-                ],
+                element: <RequirePermission permission="Moderator" />,
+                children: moderationRoutes,
               },
+              { path: paths.administration, element: <FirstAdminPage /> },
+              { element: <AdminLayout />, children: inFrame([...userRoutes, ...adminRoutes]) },
               { path: '*', element: <NotFoundPage /> },
             ]),
           },

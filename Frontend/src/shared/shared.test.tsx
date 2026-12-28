@@ -172,11 +172,11 @@ it('DataTable is a table, and a card for each row on a phone', () => {
   const table = (
     <DataTable
       label="Users"
-      rows={[{ name: 'Ava', role: 'Admin' }]}
+      rows={[{ name: 'Ava', holds: 'Everything' }]}
       id={({ name }) => name}
       columns={[
         { label: 'Name', show: ({ name }) => name },
-        { label: 'Role', show: ({ role }) => role },
+        { label: 'Permission', show: ({ holds }) => holds },
       ]}
     />
   );
@@ -187,7 +187,7 @@ it('DataTable is a table, and a card for each row on a phone', () => {
   window.matchMedia = (query) => ({ ...matchMedia(query), matches: true });
   show(table);
   window.matchMedia = matchMedia;
-  expect(screen.getByRole('list', { name: 'Users' })).toHaveTextContent('AvaRoleAdmin');
+  expect(screen.getByRole('list', { name: 'Users' })).toHaveTextContent('AvaPermissionEverything');
 });
 
 it('confirm resolves to true only with its button', async () => {

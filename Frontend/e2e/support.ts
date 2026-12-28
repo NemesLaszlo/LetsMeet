@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { getResponse } from 'msw';
 import { join } from 'node:path';
 import { createHandlers } from '../src/mocks/handlers';
@@ -105,14 +105,18 @@ export async function expectAccessible(page: Page, skippedRules: string[] = []):
   expect(found).toEqual([]);
 }
 
-/** Writes a picture when SCREENSHOTS names a folder. `whole` takes the page down to its end. */
-export async function shoot(page: Page, name: string, { whole = false } = {}): Promise<void> {
+/** Writes a picture when SCREENSHOTS names a folder. `whole` takes the page down to its end, `part` only this part of it. */
+export async function shoot(
+  page: Page,
+  name: string,
+  { whole = false, part }: { whole?: boolean; part?: Locator } = {},
+): Promise<void> {
   const folder = process.env.SCREENSHOTS;
   if (!folder) return;
   if (whole) await showEverything(page);
   const { project } = test.info();
   const theme = test.info().titlePath.includes('dark') ? 'dark' : 'light';
-  await page.screenshot({
+  await (part ?? page).screenshot({
     path: join(folder, `${name}-${project.name}-${theme}.png`),
     animations: 'disabled',
   });

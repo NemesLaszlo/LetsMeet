@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { toAppError } from '../api/app-error';
-import type { Role } from '../api/server';
 import { paths } from '../shared/paths';
-import { hasRole, sessionQuery } from '../shared/session/session';
+import type { Permission } from '../shared/permissions/texts';
+import { hasPermission, sessionQuery } from '../shared/session/session';
 import { UserContext, useUser } from '../shared/session/user-context';
 import { ErrorPanel } from '../shared/states/error-panel';
-import { NotFoundPage } from './error-pages';
+import { ForbiddenPage } from './error-pages';
 import { AppLoading } from './root';
 
 /** The one place that leads to the sign-in page, whenever nobody is signed in: at the start, after signing out, after a 401. */
@@ -41,7 +41,6 @@ export function RequireSignedIn() {
   );
 }
 
-/** For everybody else these pages do not exist. */
-export function RequireRole({ role }: { role: Role }) {
-  return hasRole(useUser(), role) ? <Outlet /> : <NotFoundPage />;
+export function RequirePermission({ permission }: { permission: Permission }) {
+  return hasPermission(useUser(), permission) ? <Outlet /> : <ForbiddenPage />;
 }

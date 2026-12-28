@@ -44,6 +44,11 @@
   padding-block: 0.625rem;
 }
 
+/* The usual line of a field is too weak for something that small and empty. */
+.box:not(:checked, :disabled, [data-error]) {
+  border-color: var(--mantine-color-placeholder);
+}
+
 /* Mantine shows the focus with the color of the border only, and a field with a mistake keeps its red one. */
 .field:is(:focus, :focus-within) {
   outline: 2px solid var(--mantine-color-anchor);

@@ -6,22 +6,9 @@ import { people } from '../../mocks/people';
 import { openApp } from '../../mocks/render';
 import { mockServer } from '../../mocks/test-setup';
 import { openReportsQuery } from '../open-reports';
-import { endSession, hasRole, publicData, sessionQuery } from './session';
+import { endSession, publicData, sessionQuery } from './session';
 
 const byName = (name: string) => people.find(({ userName }) => userName === name)!;
-
-describe('roles', () => {
-  it.each([
-    ['bob', [true, false, false]],
-    ['sam', [true, true, false]],
-    ['ava', [true, true, true]],
-  ])('%s', (name, expected) => {
-    const user = byName(name);
-    expect([hasRole(user, 'Member'), hasRole(user, 'Moderator'), hasRole(user, 'Admin')]).toEqual(
-      expected,
-    );
-  });
-});
 
 describe('when nobody is signed in anymore', () => {
   it('an answer with 401 leads to the sign-in page, and back to the same place afterwards', async () => {
