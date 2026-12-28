@@ -2,7 +2,7 @@ import { Button, Paper, Skeleton } from '@mantine/core';
 import { IconPencilOff } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { activitiesUpdate, type ActivityDto } from '../../api/generated';
 import { activitiesGetOptions } from '../../api/generated/@tanstack/react-query.gen';
 import { reload } from '../../api/reload';
@@ -11,6 +11,7 @@ import { paths } from '../../shared/paths';
 import { QueryView } from '../../shared/states/query-view';
 import { StatePanel } from '../../shared/states/state-panel';
 import { toasts } from '../../shared/toasts';
+import { useNavigateFromHere } from '../../shared/use-navigate-from-here';
 import { ActivityForm } from './activity-form';
 import classes from './form.module.css';
 
@@ -31,7 +32,7 @@ export function Component() {
 function Edit({ activity }: { activity: ActivityDto }) {
   const { id } = activity;
   const client = useQueryClient();
-  const navigate = useNavigate();
+  const navigate = useNavigateFromHere();
   // Only at the beginning. What somebody has typed must not go away, and the server refuses it with a reason.
   const [obstacle] = useState(() => obstacleOf(activity));
   if (obstacle) {

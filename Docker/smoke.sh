@@ -41,7 +41,7 @@ for port in 5311 5312; do
 done
 
 echo "Through the proxy"
-check "the sign-in page" 200 "$(status "$site/sign-in")"
+check "the sign-in page" 200 "$(status "$site/login")"
 check "both servers answer" "server-1 server-2" "$(ask 10 /api/app)"
 first=$(cookie)
 second=$(cookie)

@@ -20,7 +20,7 @@ describe('when nobody is signed in anymore', () => {
     await client.refetchQueries(openReportsQuery);
 
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
-    expect(address()).toBe(`/sign-in?returnUrl=${encodeURIComponent('/moderation?state=Closed')}`);
+    expect(address()).toBe(`/login?returnUrl=${encodeURIComponent('/moderation?state=Closed')}`);
   });
 
   it('signing out does not lead the next person to the page of this one', async () => {
@@ -32,7 +32,7 @@ describe('when nobody is signed in anymore', () => {
     await user.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
 
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
-    expect(address()).toBe('/sign-in');
+    expect(address()).toBe('/login');
     expect(client.getQueryData(openReportsQuery.queryKey)).toBeUndefined();
   });
 
@@ -49,7 +49,7 @@ describe('when nobody is signed in anymore', () => {
     );
     await user.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
     await client.refetchQueries(openReportsQuery);
-    await waitFor(() => expect(address()).toBe('/sign-in'));
+    await waitFor(() => expect(address()).toBe('/login'));
     answer();
   });
 
@@ -60,7 +60,7 @@ describe('when nobody is signed in anymore', () => {
       http.post('*/api/account/logout', () => refuse(401, 'LoginRequired', 'Please sign in.')),
     );
     await user.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
-    await waitFor(() => expect(address()).toBe('/sign-in'));
+    await waitFor(() => expect(address()).toBe('/login'));
   });
 
   it('nothing that was loaded for the person stays', async () => {

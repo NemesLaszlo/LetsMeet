@@ -210,7 +210,7 @@ describe('what others do meanwhile', () => {
     world.user = null;
     act(() => world.hub.drop());
     expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
-    expect(address()).toContain('/sign-in');
+    expect(address()).toContain('/login');
   });
 
   it('says that the activity is gone', async () => {
