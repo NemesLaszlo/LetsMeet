@@ -9,7 +9,7 @@ public enum ReportResolution
     /// <summary>There was nothing wrong.</summary>
     Dismissed,
 
-    /// <summary>The moderator removed the thing.</summary>
+    /// <summary>The moderator removed the thing. Its owner can have been a moment faster.</summary>
     Removed,
 
     /// <summary>The moderator did something else, such as clearing a text.</summary>

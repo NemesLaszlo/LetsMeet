@@ -265,7 +265,7 @@ export const moderationGetReport = <ThrowOnError extends boolean = true>(options
 /**
  * Closes a report, and all other open ones about the same thing.
  *
- * Errors: ReportNotFound, ReportAlreadyClosed.
+ * Removed also works when the thing is gone by then, for example because its owner was faster. Only administrators close a report about themselves or something of theirs. Errors: ReportNotFound, CannotJudgeSelf, ReportAlreadyClosed.
  */
 export const moderationCloseReport = <ThrowOnError extends boolean = true>(options: Options<ModerationCloseReportData, ThrowOnError>): RequestResult<ModerationCloseReportResponses, ModerationCloseReportErrors, ThrowOnError> => (options.client ?? client).post<ModerationCloseReportResponses, ModerationCloseReportErrors, ThrowOnError>({
     url: '/api/moderation/reports/{id}/close',

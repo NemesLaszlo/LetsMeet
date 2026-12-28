@@ -1570,7 +1570,7 @@
           "Moderation"
         ],
         "summary": "Closes a report, and all other open ones about the same thing.",
-        "description": "Errors: ReportNotFound, ReportAlreadyClosed.",
+        "description": "Removed also works when the thing is gone by then, for example because its owner was faster. Only administrators close a report about themselves or something of theirs. Errors: ReportNotFound, CannotJudgeSelf, ReportAlreadyClosed.",
         "operationId": "Moderation_CloseReport",
         "parameters": [
           {
@@ -2308,6 +2308,7 @@
               "ReportTargetNotFound",
               "CannotReportOwn",
               "TooManyReports",
+              "CannotJudgeSelf",
               "ReportAlreadyClosed"
             ],
             "description": "The errors that a caller can tell apart."
@@ -2738,7 +2739,7 @@
         "properties": {
           "text": {
             "type": "string",
-            "description": "What the reporter wrote, perhaps empty."
+            "description": "What the reporter wrote, perhaps empty. Always empty when the report is about the moderator who reads it."
           },
           "reporter": {
             "oneOf": [
@@ -2746,7 +2747,7 @@
                 "type": "null"
               },
               {
-                "description": "Who sent it. Null when the account is disabled or deleted.",
+                "description": "Who sent it. Null when the account is disabled or deleted, and when the report is about the moderator who reads it.",
                 "$ref": "#/components/schemas/MemberCardDTO"
               }
             ]
@@ -2926,7 +2927,7 @@
               "null",
               "string"
             ],
-            "description": "The activity to open: the one that was reported, or the one that a comment belongs to. Otherwise null.",
+            "description": "The activity to open: the one that was reported, or the one that a comment belongs to. Otherwise null, also when the account of its host is disabled, because nobody can open it then.",
             "format": "uuid"
           },
           "photoId": {
@@ -2934,7 +2935,7 @@
               "null",
               "string"
             ],
-            "description": "The photo to show. Otherwise null.",
+            "description": "The photo to show. Otherwise null, also when the account of its owner is disabled.",
             "format": "uuid"
           }
         },

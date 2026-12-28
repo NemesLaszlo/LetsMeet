@@ -116,6 +116,9 @@ public static class Errors
     public static AppException TooManyReports(TimeSpan retryAfter) =>
         new LimitReachedException(ErrorCode.TooManyReports, "Too many reports in a day.", retryAfter);
 
+    /// <summary>The report is about the moderator who wants to close it, or about something of theirs.</summary>
+    public static AppException CannotJudgeSelf() => forbidden(ErrorCode.CannotJudgeSelf, "Another moderator has to decide this.");
+
     /// <summary>Another moderator was faster.</summary>
     public static AppException ReportAlreadyClosed() => conflict(ErrorCode.ReportAlreadyClosed, "The report is closed.");
 

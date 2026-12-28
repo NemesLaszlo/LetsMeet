@@ -70,7 +70,7 @@ public static class EndpointTable
         new("GET", "/api/moderation/summary", Permission.Moderator, "200 ModerationSummaryDTO"),
         new("GET", "/api/moderation/reports", Permission.Moderator, "200 PaginationDTOOfReportSummaryDTO"),
         new("GET", "/api/moderation/reports/{id}", Permission.Moderator, "200 ReportDTO", "ReportNotFound"),
-        new("POST", "/api/moderation/reports/{id}/close", Permission.Moderator, "204", "ReportNotFound, ReportAlreadyClosed", """{"resolution":"Dismissed"}"""),
+        new("POST", "/api/moderation/reports/{id}/close", Permission.Moderator, "204", "ReportNotFound, CannotJudgeSelf, ReportAlreadyClosed", """{"resolution":"Dismissed"}"""),
         new("DELETE", "/api/moderation/members/{id}/bio", Permission.Moderator, "204", "MemberNotFound")
     ];
 }

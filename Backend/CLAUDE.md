@@ -94,6 +94,9 @@ calls them. The solution shows the projects in the same order: Common, Services,
   counter first and answers only up to it, so a page that asks for the changes after its last number misses nothing.
 - **Changes of the photos of a member:** the same with `PhotoLock` and the row of the member, so the number of photos stays below its limit and there is a
   main photo whenever there is a photo. Whoever deletes a photo calls `IPhotoRemoval`, also in a transaction of their own, and after the commit `IFileCleaner`.
+- **Reports** know the four kinds of things through `IReportTarget`. Whoever closes a report takes the thing first and then its reports, in one transaction, and
+  sends messages and deletes files after the commit. Nobody but moderators learns who reported something, and a moderator not when it is about themselves:
+  then another one decides, or an administrator.
 - **Messages to open pages:** the hub only sends. Store first, send after the commit through `ICommentSender`, which waits two seconds at most and never
   fails. A message can get lost, so there has to be a request that brings the same.
 - **Scheduled jobs:** an `IHostedJob` of CommonLibraries runs on every server. Its `Run` calls `IJobRunService.RunOnceAsync`, which lets one server

@@ -43,5 +43,6 @@ public enum ErrorCode
     ReportTargetNotFound,
     CannotReportOwn,
     TooManyReports,
+    CannotJudgeSelf,
     ReportAlreadyClosed
 }

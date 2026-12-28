@@ -313,7 +313,7 @@ export type ErrorResponseDto = {
     /**
      * The errors that a caller can tell apart.
      */
-    error: 'Unexpected' | 'InvalidInput' | 'LoginRequired' | 'Forbidden' | 'NotFound' | 'FileStoreUnavailable' | 'ActivityNotFound' | 'NotHost' | 'InvalidTimeZone' | 'InvalidLocalTime' | 'StartInPast' | 'TooManyActivities' | 'ActivityCanceled' | 'ActivityStarted' | 'HostCannotLeave' | 'CommentNotFound' | 'CommentIdTaken' | 'TooManyComments' | 'MemberNotFound' | 'CannotFollowSelf' | 'PhotoNotFound' | 'PhotoTooLarge' | 'TooManyPhotos' | 'PhotoNotAPicture' | 'PhotoTooManyPixels' | 'PhotoCropInvalid' | 'ServerBusy' | 'ReportNotFound' | 'ReportTargetNotFound' | 'CannotReportOwn' | 'TooManyReports' | 'ReportAlreadyClosed';
+    error: 'Unexpected' | 'InvalidInput' | 'LoginRequired' | 'Forbidden' | 'NotFound' | 'FileStoreUnavailable' | 'ActivityNotFound' | 'NotHost' | 'InvalidTimeZone' | 'InvalidLocalTime' | 'StartInPast' | 'TooManyActivities' | 'ActivityCanceled' | 'ActivityStarted' | 'HostCannotLeave' | 'CommentNotFound' | 'CommentIdTaken' | 'TooManyComments' | 'MemberNotFound' | 'CannotFollowSelf' | 'PhotoNotFound' | 'PhotoTooLarge' | 'TooManyPhotos' | 'PhotoNotAPicture' | 'PhotoTooManyPixels' | 'PhotoCropInvalid' | 'ServerBusy' | 'ReportNotFound' | 'ReportTargetNotFound' | 'CannotReportOwn' | 'TooManyReports' | 'CannotJudgeSelf' | 'ReportAlreadyClosed';
     /**
      * The text for the caller.
      */
@@ -575,7 +575,7 @@ export type PhotoSize = 'Thumb' | 'Full';
  */
 export type ReportDto = {
     /**
-     * What the reporter wrote, perhaps empty.
+     * What the reporter wrote, perhaps empty. Always empty when the report is about the moderator who reads it.
      */
     text: string;
     reporter: null | MemberCardDto;
@@ -646,11 +646,11 @@ export type ReportTargetDto = {
      */
     text: null | string;
     /**
-     * The activity to open: the one that was reported, or the one that a comment belongs to. Otherwise null.
+     * The activity to open: the one that was reported, or the one that a comment belongs to. Otherwise null, also when the account of its host is disabled, because nobody can open it then.
      */
     activityId: null | string;
     /**
-     * The photo to show. Otherwise null.
+     * The photo to show. Otherwise null, also when the account of its owner is disabled.
      */
     photoId: null | string;
 };

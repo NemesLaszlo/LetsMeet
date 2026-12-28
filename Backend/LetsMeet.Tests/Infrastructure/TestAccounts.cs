@@ -34,12 +34,13 @@ internal sealed class TestAccounts(AppDb db) : IAccountQuery
         foreach (var (table, column) in new[]
         {
             ("Activities", "HostId"), ("Attendances", "MemberId"), ("Comments", "AuthorId"), ("Members", "Id"), ("Photos", "MemberId"),
-            ("Follows", "FollowerId"), ("Follows", "FollowedId")
+            ("Follows", "FollowerId"), ("Follows", "FollowedId"), ("Reports", "ReporterId"), ("Reports", "ReportedMemberId")
         })
             // SQLite adds no foreign key to a table that is there.
             await runAsync(db is SqliteDb
                 ? $"""
-                    CREATE TRIGGER {table}_{column} BEFORE INSERT ON {table} WHEN NOT EXISTS (SELECT 1 FROM {Table} WHERE Id = NEW.{column})
+                    CREATE TRIGGER {table}_{column} BEFORE INSERT ON {table} WHEN NEW.{column} IS NOT NULL
+                    AND NOT EXISTS (SELECT 1 FROM {Table} WHERE Id = NEW.{column})
                     BEGIN SELECT RAISE(ABORT, 'FOREIGN KEY constraint failed'); END
                     """
                 : $"""

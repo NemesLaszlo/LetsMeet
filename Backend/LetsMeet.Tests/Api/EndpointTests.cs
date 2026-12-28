@@ -87,7 +87,7 @@ public sealed class EndpointTests
     [Test]
     public async Task An_endpoint_without_code_says_so()
     {
-        var response = await signIn(Permission.Moderator).GetAsync("/api/moderation/summary");
+        var response = await signIn().GetAsync("/api/members/me/export");
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotImplemented));
         Assert.That(await response.Content.ReadAsStringAsync(), Does.Contain("LetsMeet cannot do this yet."));
     }

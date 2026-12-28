@@ -932,7 +932,7 @@ export const moderationGetReportOptions = (options: Options<ModerationGetReportD
 /**
  * Closes a report, and all other open ones about the same thing.
  *
- * Errors: ReportNotFound, ReportAlreadyClosed.
+ * Removed also works when the thing is gone by then, for example because its owner was faster. Only administrators close a report about themselves or something of theirs. Errors: ReportNotFound, CannotJudgeSelf, ReportAlreadyClosed.
  */
 export const moderationCloseReportMutation = (options?: Partial<Options<ModerationCloseReportData>>): UseMutationOptions<ModerationCloseReportResponse, ModerationCloseReportError, Options<ModerationCloseReportData>> => {
     const mutationOptions: UseMutationOptions<ModerationCloseReportResponse, ModerationCloseReportError, Options<ModerationCloseReportData>> = {

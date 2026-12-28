@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using LetsMeet.Common.Models;
 using LetsMeet.Common.Settings;
 
 namespace LetsMeet.Services.Moderation.Models.DTOs;
@@ -14,6 +15,6 @@ public class CreateReportDTO
     public required ReportReason Reason { get; init; }
 
     /// <summary>What a moderator should know. May be left out.</summary>
-    [StringLength(ReportLimits.TextLength)]
+    [StringLength(ReportLimits.TextLength), PlainText]
     public string? Text { get; init; }
 }
