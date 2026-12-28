@@ -18,6 +18,9 @@ Backend/LetsMeet/logs
 Backend/LetsMeet/wwwroot/Frontend
 **/appsettings.json.backup.*
 
+# The package for an installation without Docker, with what its scripts have built.
+Backend/package
+
 # Not part of the application. A change here does not start a new build.
 **/.git
 **/.vs
