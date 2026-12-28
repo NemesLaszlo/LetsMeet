@@ -40,7 +40,7 @@ internal sealed class FollowService(IMembersDbContext db, IMemberVisibility memb
             // The result does not matter: when another request of the reader was faster, they follow the member too.
             await db.TrySaveAsync(() => followsAsync(memberId, readerId, cancelToken), cancelToken);
         }
-        catch (DbUpdateException)
+        catch (Exception ex) when (ex is DbUpdateException || ex.IsDeadlock())
         {
             // The account of the member can be gone since the first check.
             await checkVisibleAsync(memberId, cancelToken);

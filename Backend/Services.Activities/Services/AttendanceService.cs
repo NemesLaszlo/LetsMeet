@@ -35,7 +35,7 @@ internal sealed class AttendanceService(IActivitiesDbContext db, IMembersDbConte
     }
 
     public Task JoinAsync(Guid activityId, Guid memberId, CancellationToken cancelToken) =>
-        accounts.SaveForAsync(memberId, () => addAsync(activityId, memberId, cancelToken), cancelToken);
+        accounts.SaveForAsync(memberId, () => db.RunDespiteDeadlocksAsync(() => addAsync(activityId, memberId, cancelToken)), cancelToken);
 
     public async Task LeaveAsync(Guid activityId, Guid memberId, CancellationToken cancelToken)
     {
@@ -55,13 +55,14 @@ internal sealed class AttendanceService(IActivitiesDbContext db, IMembersDbConte
 
     private DateTime now => time.GetUtcNow().UtcDateTime;
 
-    private async Task addAsync(Guid activityId, Guid memberId, CancellationToken cancelToken)
+    /// <returns>False when the member goes already.</returns>
+    private async Task<bool> addAsync(Guid activityId, Guid memberId, CancellationToken cancelToken)
     {
         await using var transaction = await db.BeginAsync(cancelToken);
         var (activity, goes) = await lockAsync(activityId, memberId, cancelToken);
 
         if (goes)
-            return;
+            return false;
         if (activity.StartsAt <= now)
             throw Errors.ActivityStarted();
         if (activity.CanceledAt != null)
@@ -70,6 +71,7 @@ internal sealed class AttendanceService(IActivitiesDbContext db, IMembersDbConte
         db.Attendances.Add(new Attendance { ActivityId = activityId, MemberId = memberId, CreatedAt = now });
         await db.SaveChangesAsync(cancelToken);
         await transaction.CommitAsync(cancelToken);
+        return true;
     }
 
     // With the lock, nobody joins while the host cancels or deletes, and a mail to all who go forgets nobody.

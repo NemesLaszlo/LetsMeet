@@ -81,7 +81,8 @@ internal sealed class CommentService(ICommentsDbContext db, IActivitiesDbContext
     {
         try
         {
-            return await accounts.SaveForAsync(authorId, () => storeAsync(activityId, authorId, input, cancelToken), cancelToken);
+            return await accounts.SaveForAsync(authorId, () => db.RunDespiteDeadlocksAsync(() => storeAsync(activityId, authorId, input, cancelToken)),
+                cancelToken);
         }
         catch (DbUpdateException)
         {

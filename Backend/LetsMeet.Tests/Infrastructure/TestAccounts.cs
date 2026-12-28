@@ -58,6 +58,14 @@ internal sealed class TestAccounts(AppDb db) : IAccountQuery
     public static Task DisableAsync(AppDb db, Guid id) =>
         db.Database.ExecuteSqlRawAsync($"UPDATE {quote(db, Table)} SET {quote(db, "Disabled")} = {{0}} WHERE {quote(db, "Id")} = {{1}}", true, id);
 
+    /// <summary>
+    /// Holds an account until the transaction ends, as its deletion does first: nobody can add a row with a foreign key to it any more.
+    /// PostgreSQL holds them up only for this kind of lock.
+    /// </summary>
+    public static Task LockAsync(AppDb db, Guid id) => db.Database.ExecuteSqlRawAsync(db is PostgresDb
+        ? $"SELECT 1 FROM {quote(db, Table)} WHERE {quote(db, "Id")} = {{0}} FOR UPDATE"
+        : $"UPDATE {quote(db, Table)} SET {quote(db, "UserName")} = {quote(db, "UserName")} WHERE {quote(db, "Id")} = {{0}}", id);
+
     public static Task DeleteAsync(AppDb db, Guid id) =>
         db.Database.ExecuteSqlRawAsync($"DELETE FROM {quote(db, Table)} WHERE {quote(db, "Id")} = {{0}}", id);
 
