@@ -1,3 +1,4 @@
+using LetsMeet.Common.Services.Saving;
 using LetsMeet.Services.Members.Models.Members;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,18 +15,17 @@ internal static class MemberRow
     {
         if (await existsAsync())
             return;
+
         var row = db.Members.Add(new Member { Id = id });
         try
         {
-            await db.SaveChangesAsync(cancelToken);
+            // The result does not matter: when another request of the member was faster, there is a row too.
+            await db.TrySaveAsync(existsAsync, cancelToken);
         }
-        catch (DbUpdateException)
+        finally
         {
-            // Otherwise the next save would try it again.
+            // The next save of this context would otherwise try a refused row again.
             row.State = EntityState.Detached;
-            // Another request of the same member can have made it a moment ago.
-            if (!await existsAsync())
-                throw;
         }
 
         Task<bool> existsAsync() => db.Members.AnyAsync(m => m.Id == id, cancelToken);

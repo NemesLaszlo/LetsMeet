@@ -4,6 +4,7 @@ using LetsMeet.Common;
 using LetsMeet.Common.Models.DTOs;
 using LetsMeet.Common.Services.Accounts;
 using LetsMeet.Common.Services.Members;
+using LetsMeet.Common.Services.Saving;
 using LetsMeet.Services.Members.Models.Follows;
 using LetsMeet.Services.Members.Models.Follows.DTOs;
 using Microsoft.EntityFrameworkCore;
@@ -12,8 +13,6 @@ namespace LetsMeet.Services.Members.Services.Follows;
 
 internal sealed class FollowService(IMembersDbContext db, IMemberVisibility members, IAccountQuery accounts, TimeProvider time) : IFollowService
 {
-    private const int MaxAttempts = 3;
-
     public Task<PaginationDTO<FollowedMemberDTO>> ListFollowersAsync(Guid memberId, Guid readerId, QueryPageDTO query, CancellationToken cancelToken) =>
         listAsync(memberId, f => f.FollowedId == memberId, f => f.FollowerId, readerId, query, cancelToken);
 
@@ -36,22 +35,16 @@ internal sealed class FollowService(IMembersDbContext db, IMemberVisibility memb
     private async Task addAsync(Guid memberId, Guid readerId, CancellationToken cancelToken)
     {
         db.Follows.Add(new Follow { FollowerId = readerId, FollowedId = memberId, CreatedAt = time.GetUtcNow().UtcDateTime });
-        for (var attempt = 1; ; attempt++)
+        try
         {
-            try
-            {
-                await db.SaveChangesAsync(cancelToken);
-                return;
-            }
-            catch (DbUpdateException)
-            {
-                if (await followsAsync(memberId, readerId, cancelToken))
-                    return; // another request of the reader was faster
-                await checkVisibleAsync(memberId, cancelToken); // the account of the member can be gone since the first check
-                // Still here: whoever clicks quickly has already taken the row away again that was in the way.
-                if (attempt == MaxAttempts)
-                    throw;
-            }
+            // The result does not matter: when another request of the reader was faster, they follow the member too.
+            await db.TrySaveAsync(() => followsAsync(memberId, readerId, cancelToken), cancelToken);
+        }
+        catch (DbUpdateException)
+        {
+            // The account of the member can be gone since the first check.
+            await checkVisibleAsync(memberId, cancelToken);
+            throw;
         }
     }
 
@@ -71,6 +64,7 @@ internal sealed class FollowService(IMembersDbContext db, IMemberVisibility memb
         Expression<Func<Follow, Guid>> whom, Guid readerId, QueryPageDTO query, CancellationToken cancelToken)
     {
         await checkVisibleAsync(memberId, cancelToken);
+
         return await db.Follows.Where(which)
             .Join(members.VisibleMembers, whom, member => member.Id, (follow, member) => new { follow, member })
             .OrderByDescending(f => f.follow.CreatedAt).ThenBy(f => f.member.Id)

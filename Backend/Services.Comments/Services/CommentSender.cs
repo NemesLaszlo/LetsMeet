@@ -26,6 +26,7 @@ internal sealed class CommentSender(IHubContext<CommentsHub, ICommentsClient> hu
     {
         if (_failedAt is long failedAt && time.GetElapsedTime(failedAt) < pause)
             return;
+
         try
         {
             await send(hub.Clients.Group(CommentsHub.GroupOf(activityId))).WaitAsync(maxWait, time);
@@ -38,6 +39,7 @@ internal sealed class CommentSender(IHubContext<CommentsHub, ICommentsClient> hu
                 log.LogDebug(ex, "A browser does not take the messages about comments. SignalR closes its connection");
                 return;
             }
+
             _failedAt = time.GetTimestamp();
             log.LogWarning(ex, "Redis did not take the message about a comment. The comment is stored, but open pages show it up to half a minute "
                 + "later. The next try is in {Pause}. Check the server in CacheSettings:RedisCacheSettings:Configuration", pause);

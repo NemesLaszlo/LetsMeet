@@ -1,5 +1,6 @@
 using LetsMeet.Common;
 using LetsMeet.Common.Services.Accounts;
+using LetsMeet.Common.Services.Saving;
 using LetsMeet.Common.Settings;
 using LetsMeet.Services.Moderation.Models;
 using LetsMeet.Services.Moderation.Models.DTOs;
@@ -12,17 +13,22 @@ internal sealed class ReportService(IModerationDbContext db, IEnumerable<IReport
 {
     private static readonly TimeSpan day = TimeSpan.FromDays(1);
 
-    public async Task<(Guid Id, bool IsNew)> CreateAsync(Guid reporterId, CreateReportDTO input, CancellationToken cancelToken)
+    public async Task<SavedReport> CreateAsync(Guid reporterId, CreateReportDTO input, CancellationToken cancelToken)
     {
-        // First of all: a report whose answer got lost is sent again, and that is not another one.
-        if (await findAsync() is { } earlier)
-            return (earlier, false);
-        var ownerId = await findOwnerAsync();
+        // 1. First of all: a report whose answer got lost is sent again, and that is not another one.
+        var earlier = await findAsync(reporterId, input, cancelToken);
+        if (earlier != null)
+            return new SavedReport(earlier.Value, IsNew: false);
+
+        // 2. Check whether this person may report the thing now.
+        var ownerId = await findOwnerAsync(input, cancelToken);
         if (ownerId == reporterId)
             throw Errors.CannotReportOwn();
         var now = time.GetUtcNow().UtcDateTime;
         await checkLimitAsync(reporterId, now, cancelToken);
-        // The thing can be removed in this moment. The report is then about something that is gone, as when its owner removes it a moment later.
+
+        // 3. Save it. The thing can be removed in this moment. The report is then about something that is gone, as when its owner removes it
+        // a moment later.
         var report = new Report
         {
             ReporterId = reporterId,
@@ -34,33 +40,48 @@ internal sealed class ReportService(IModerationDbContext db, IEnumerable<IReport
             CreatedAt = now
         };
         db.Reports.Add(report);
+        var isSaved = await trySaveAsync(reporterId, input, cancelToken);
+        if (isSaved)
+            return new SavedReport(report.Id, IsNew: true);
+
+        var other = await findAsync(reporterId, input, cancelToken);
+        return new SavedReport(other!.Value, IsNew: false);
+    }
+
+    /// <returns>False when another request of the reporter was faster.</returns>
+    private async Task<bool> trySaveAsync(Guid reporterId, CreateReportDTO input, CancellationToken cancelToken)
+    {
         try
         {
-            await accounts.SaveForAsync(reporterId, () => db.SaveChangesAsync(cancelToken), cancelToken);
+            return await accounts.SaveForAsync(reporterId, () => db.TrySaveAsync(existsAsync, cancelToken), cancelToken);
         }
         catch (DbUpdateException)
         {
-            // Another request of the reporter was faster.
-            if (await findAsync() is { } other)
-                return (other, false);
-            await findOwnerAsync(); // the account of the owner can be gone since the first look
+            // The account of the owner can be gone since the first look.
+            await findOwnerAsync(input, cancelToken);
             throw;
         }
-        return (report.Id, true);
 
-        Task<Guid?> findAsync() => db.Reports.Where(r => r.ReporterId == reporterId && r.Kind == input.Kind && r.TargetId == input.TargetId)
-            .Select(r => (Guid?)r.Id).SingleOrDefaultAsync(cancelToken);
+        async Task<bool> existsAsync() => await findAsync(reporterId, input, cancelToken) != null;
+    }
 
-        async Task<Guid> findOwnerAsync() => await targets.Single(t => t.Kind == input.Kind).FindOwnerAsync(input.TargetId, cancelToken)
-            ?? throw Errors.ReportTargetNotFound();
+    private Task<Guid?> findAsync(Guid reporterId, CreateReportDTO input, CancellationToken cancelToken) =>
+        db.Reports.Where(r => r.ReporterId == reporterId && r.Kind == input.Kind && r.TargetId == input.TargetId)
+            .Select(r => (Guid?)r.Id)
+            .SingleOrDefaultAsync(cancelToken);
+
+    private async Task<Guid> findOwnerAsync(CreateReportDTO input, CancellationToken cancelToken)
+    {
+        var target = targets.Single(t => t.Kind == input.Kind);
+        return await target.FindOwnerAsync(input.TargetId, cancelToken) ?? throw Errors.ReportTargetNotFound();
     }
 
     private async Task checkLimitAsync(Guid reporterId, DateTime now, CancellationToken cancelToken)
     {
-        // The one that has to be a day old before the next is allowed. Two requests at once can pass the limit by one.
-        var blocking = await db.Reports.Where(r => r.ReporterId == reporterId && r.CreatedAt > now - day).OrderByDescending(r => r.CreatedAt)
-            .Skip(ReportLimits.MaxPerDay - 1).Select(r => (DateTime?)r.CreatedAt).FirstOrDefaultAsync(cancelToken);
-        if (blocking is { } oldest)
-            throw Errors.TooManyReports(oldest + day - now);
+        var wait = await db.Reports.Where(r => r.ReporterId == reporterId)
+            .Select(r => r.CreatedAt)
+            .FindWaitAsync(ReportLimits.MaxPerDay, day, now, cancelToken);
+        if (wait != null)
+            throw Errors.TooManyReports(wait.Value);
     }
 }

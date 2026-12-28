@@ -41,8 +41,8 @@ The tests in `LetsMeet.Tests/Live/` need real servers; `compose.yaml` there star
 | `Settings/` | the settings classes, and in `Common/` the fixed limits (`<Name>Limits`) |
 | `Jobs/`, `Filters/`, `Hubs/`, `Authorization/` | scheduled jobs, filters, hubs, permissions |
 
-The namespace is that of the folder. A project with several areas registers each one in `Services/<Area>/<Area>Registration.cs`, and its `Startup.cs`
-calls them. The solution shows the projects in the same order: Common, Services, Tests, submodules.
+The namespace is that of the folder. `Startup.cs` has the class `StartupExtensions`, which registers every service of the project, with a short comment above
+each group. The solution shows the projects in the same order: Common, Services, Tests, submodules.
 
 ## A new feature
 
@@ -50,7 +50,7 @@ calls them. The solution shows the projects in the same order: Common, Services,
    `dotnet sln LetsMeet.slnx add Services.<Name>`. The build settings and the namespace come from `Directory.Build.props`.
 2. Reference it twice, with `dotnet add <project> reference Services.<Name>`: from `Database`, which has its tables, and from `LetsMeet`, which starts it.
 3. Put things into the folders of [Folders of a project](#folders-of-a-project). Write `I<Name>DbContext : IDbContext` with a `DbSet` for each table,
-   and `Startup.cs` with
+   and `Startup.cs` with the class `StartupExtensions` and
    `Add<Name><TDb>() where TDb : I<Name>DbContext`, which registers `AddScoped<I<Name>DbContext>(s => s.GetRequiredService<TDb>())`.
    The build tells MVC about the controllers.
 4. Add the interface and its tables to `Database/AppDb.cs`, and one line to `LetsMeet/Program.cs`.
@@ -80,19 +80,20 @@ calls them. The solution shows the projects in the same order: Common, Services,
   in `ErrorCode` and gets a method in `Errors`, with a fixed text: what a person typed goes into the details. A limit throws `LimitReachedException`,
   which adds the header `Retry-After`.
 - **Limits:** what an administrator may change is in `<Name>Settings` with a `[Range]`, and is read through `IOptionsMonitor` each time. Everything else is a
-  constant in `<Name>Limits`. Lengths of columns and of input use the same constant.
+  constant in `<Name>Limits`. Lengths of columns and of input use the same constant. `FindWaitAsync` counts what somebody did in the last minute or day.
+- **Transactions** begin with `BeginAsync` of `Common/Services/Saving/`, because MySQL has another default than the others.
 - **Own data:** a feature that stores something of a member adds it to the download in its `OwnDataPart`.
-- **Unique rows:** insert, and look for the other row when `SaveChangesAsync` throws `DbUpdateException`. Each engine reports it differently.
+- **Unique rows:** save them with `TrySaveAsync`. It is false when somebody else was faster, and it knows how the engines report that.
   A refused insert is not logged as an error (`AppDbFactory`).
 - **Accounts that are being deleted:** somebody can delete the account while a request of it is on its way. Save its rows inside
   `IAccountQuery.SaveForAsync`, so the answer is 401 and not 500.
 - **Changes that two servers can make at once:** `ExecuteUpdateAsync` with the old state in the condition, then check the number of rows.
-- **Changes of an activity and of what belongs to it** (who goes, comments, mails): `BeginAsync`, then `LockAsync` of `ActivityLock` as the first
+- **Changes of an activity and of what belongs to it** (who goes, comments, mails): `BeginAsync`, then `LockActivityAsync` as the first
   statement, and only then read and check. The row of the activity is held until the commit, so nobody joins while the host cancels. Nothing may lock
   another row before it: two requests that wait for each other end in an error.
 - **Comments** have numbers: each new and each removed one takes the next `CommentSequence` of its activity, under the lock above. Every read takes the
   counter first and answers only up to it, so a page that asks for the changes after its last number misses nothing.
-- **Changes of the photos of a member:** the same with `PhotoLock` and the row of the member, so the number of photos stays below its limit and there is a
+- **Changes of the photos of a member:** the same with `LockPhotosAsync` and the row of the member, so the number of photos stays below its limit and there is a
   main photo whenever there is a photo. Whoever deletes a photo calls `IPhotoRemoval`, also in a transaction of their own, and after the commit `IFileCleaner`.
 - **Reports** know the four kinds of things through `IReportTarget`. Whoever closes a report takes the thing first and then its reports, in one transaction, and
   sends messages and deletes files after the commit. Nobody but moderators learns who reported something, and a moderator not when it is about themselves:

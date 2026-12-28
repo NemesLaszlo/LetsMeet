@@ -36,8 +36,8 @@ public class CommentsController(ICommentService comments, IAuthorizationService 
     [ProducesResponseType<CommentDTO>(StatusCodes.Status201Created)]
     public async Task<ActionResult<CommentDTO>> Create(Guid id, [FromBody] CreateCommentDTO comment, CancellationToken cancelToken)
     {
-        var (stored, isNew) = await comments.CreateAsync(id, User.GetAccountId(), comment, cancelToken);
-        return StatusCode(isNew ? StatusCodes.Status201Created : StatusCodes.Status200OK, stored);
+        var saved = await comments.CreateAsync(id, User.GetAccountId(), comment, cancelToken);
+        return StatusCode(saved.IsNew ? StatusCodes.Status201Created : StatusCodes.Status200OK, saved.Comment);
     }
 
     /// <summary>Removes a comment: the author, the host or a moderator. Nothing changes when it is removed already.</summary>

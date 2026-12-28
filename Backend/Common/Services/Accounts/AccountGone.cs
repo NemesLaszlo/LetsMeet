@@ -13,18 +13,29 @@ public static class AccountGone
     /// <param name="accountId">The account.</param>
     /// <param name="save">Saves it. A transaction has to begin and end in here, because after an error nothing can be read in it any more.</param>
     /// <param name="cancelToken">Stops the work.</param>
-    public static async Task SaveForAsync(this IAccountQuery accounts, Guid accountId, Func<Task> save, CancellationToken cancelToken)
+    /// <returns>The result of <paramref name="save"/>.</returns>
+    public static async Task<T> SaveForAsync<T>(this IAccountQuery accounts, Guid accountId, Func<Task<T>> save, CancellationToken cancelToken)
     {
         try
         {
-            await save();
+            return await save();
         }
         catch (DbUpdateException)
         {
             // Each engine reports a missing row in its own way, so look for it instead.
             if (await accounts.Accounts.AnyAsync(a => a.Id == accountId, cancelToken))
                 throw;
+
             throw Errors.LoginRequired();
         }
     }
+
+    /// <summary>The same for work without a result.</summary>
+    /// <inheritdoc cref="SaveForAsync{T}"/>
+    public static Task SaveForAsync(this IAccountQuery accounts, Guid accountId, Func<Task> save, CancellationToken cancelToken) =>
+        accounts.SaveForAsync(accountId, async () =>
+        {
+            await save();
+            return true;
+        }, cancelToken);
 }

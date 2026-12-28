@@ -10,14 +10,21 @@ namespace LetsMeet.Services.Members.Services.Members;
 
 internal sealed class MemberService(IMembersDbContext db, IMemberVisibility members, IAccountQuery accounts) : IMemberService
 {
-    public async Task<MemberDTO> GetAsync(Guid id, Guid readerId, CancellationToken cancelToken) =>
-        await findAsync(await rowAsync(id, cancelToken), readerId, cancelToken) ?? throw Errors.MemberNotFound();
+    public async Task<MemberDTO> GetAsync(Guid id, Guid readerId, CancellationToken cancelToken)
+    {
+        var row = await rowAsync(id, cancelToken);
+        return await findAsync(row, readerId, cancelToken) ?? throw Errors.MemberNotFound();
+    }
 
     public async Task<OwnMemberDTO> GetOwnAsync(Guid id, CancellationToken cancelToken)
     {
         var row = await rowAsync(id, cancelToken);
+        var page = await findAsync(row, id, cancelToken);
+
         // Whoever is not visible has a disabled account or none any more, so the session is over.
-        var page = await findAsync(row, id, cancelToken) ?? throw Errors.LoginRequired();
+        if (page == null)
+            throw Errors.LoginRequired();
+
         return new OwnMemberDTO
         {
             Id = page.Id,
@@ -35,16 +42,23 @@ internal sealed class MemberService(IMembersDbContext db, IMemberVisibility memb
 
     public async Task<OwnMemberDTO> UpdateOwnAsync(Guid id, UpdateMemberDTO input, CancellationToken cancelToken)
     {
-        if (!await updateAsync())
+        var isThere = await updateAsync(id, input, cancelToken);
+        if (!isThere)
         {
             await accounts.SaveForAsync(id, () => db.AddRowAsync(id, cancelToken), cancelToken);
-            await updateAsync();
+            await updateAsync(id, input, cancelToken);
         }
-        return await GetOwnAsync(id, cancelToken);
 
-        async Task<bool> updateAsync() => await db.Members.Where(m => m.Id == id).ExecuteUpdateAsync(m => m
+        return await GetOwnAsync(id, cancelToken);
+    }
+
+    /// <returns>False when the member has no row yet.</returns>
+    private async Task<bool> updateAsync(Guid id, UpdateMemberDTO input, CancellationToken cancelToken)
+    {
+        var changed = await db.Members.Where(m => m.Id == id).ExecuteUpdateAsync(m => m
             .SetProperty(x => x.Bio, input.Bio.Trim())
-            .SetProperty(x => x.NotifyByEmail, input.NotifyByEmail), cancelToken) > 0;
+            .SetProperty(x => x.NotifyByEmail, input.NotifyByEmail), cancelToken);
+        return changed > 0;
     }
 
     // Without a row the defaults of the class hold.
@@ -53,11 +67,16 @@ internal sealed class MemberService(IMembersDbContext db, IMemberVisibility memb
 
     private async Task<MemberDTO?> findAsync(Member row, Guid readerId, CancellationToken cancelToken)
     {
-        var (id, mainPhotoId, bio) = (row.Id, row.MainPhotoId, row.Bio);
+        // Values of their own, because the database cannot read the properties of an object.
+        var id = row.Id;
+        var mainPhotoId = row.MainPhotoId;
+        var bio = row.Bio;
+
         var photos = await db.Photos.Where(p => p.MemberId == id)
             .Select(p => new PhotoDTO { Id = p.Id, IsMain = p.Id == mainPhotoId, Width = p.Width, Height = p.Height, CreatedAt = p.CreatedAt })
             .OrderByDescending(p => p.IsMain).ThenByDescending(p => p.CreatedAt).ThenByDescending(p => p.Id)
             .ToListAsync(cancelToken);
+
         return await members.VisibleMembers.Where(m => m.Id == id).Select(m => new MemberDTO
         {
             Id = m.Id,

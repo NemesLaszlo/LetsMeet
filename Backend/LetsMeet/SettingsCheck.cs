@@ -26,7 +26,7 @@ internal static class SettingsCheck
         .. Services.FileStorage.Startup.CheckFileStorageSettings(configuration),
         .. Services.Email.StartupExtensions.CheckEmailSettings(configuration, environment),
         .. Common.Startup.CheckFeatureSettings(configuration, environment),
-        .. Services.Activities.Startup.CheckTimeZones()
+        .. Services.Activities.StartupExtensions.CheckTimeZones()
     ];
 
     private static List<string> checkHttp(IConfiguration configuration)

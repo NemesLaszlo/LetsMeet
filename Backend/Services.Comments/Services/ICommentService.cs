@@ -12,8 +12,7 @@ public interface ICommentService
     Task<CommentChangesDTO> ListChangesAsync(Guid activityId, long after, CancellationToken cancelToken);
 
     /// <summary>Stores a comment, and then tells the open pages about it.</summary>
-    /// <returns>The comment as it is stored, and false when it was stored before.</returns>
-    Task<(CommentDTO Comment, bool IsNew)> CreateAsync(Guid activityId, Guid authorId, CreateCommentDTO input, CancellationToken cancelToken);
+    Task<SavedComment> CreateAsync(Guid activityId, Guid authorId, CreateCommentDTO input, CancellationToken cancelToken);
 
     /// <summary>Removes a comment as its author, the host or a moderator. Does nothing when it is removed already.</summary>
     Task DeleteAsync(Guid activityId, Guid commentId, Guid memberId, bool isModerator, CancellationToken cancelToken);

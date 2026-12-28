@@ -1,5 +1,6 @@
 using LetsMeet.Common;
 using LetsMeet.Common.Services.Accounts;
+using LetsMeet.Common.Services.Saving;
 using LetsMeet.Common.Settings;
 using LetsMeet.Services.Activities.Models;
 using LetsMeet.Services.Activities.Models.DTOs;
@@ -18,12 +19,10 @@ internal sealed class ActivityService(IActivitiesDbContext db, IActivityVisibili
 
     public async Task<Guid> CreateAsync(Guid hostId, SaveActivityDTO input, CancellationToken cancelToken)
     {
-        var (startsAt, createdAt) = (startOf(input), now);
-        // The one that has to be a day old before the next is allowed. Two requests at once can pass the limit by one.
-        var blocking = await db.Activities.Where(a => a.HostId == hostId && a.CreatedAt > createdAt - day).OrderByDescending(a => a.CreatedAt)
-            .Skip(settings.CurrentValue.MaxPerDay - 1).Select(a => (DateTime?)a.CreatedAt).FirstOrDefaultAsync(cancelToken);
-        if (blocking is { } oldest)
-            throw Errors.TooManyActivities(oldest + day - createdAt);
+        var startsAt = startOf(input);
+        var createdAt = now;
+        await checkLimitAsync(hostId, createdAt, cancelToken);
+
         var activity = new Activity
         {
             HostId = hostId,
@@ -40,6 +39,7 @@ internal sealed class ActivityService(IActivitiesDbContext db, IActivityVisibili
         db.Activities.Add(activity);
         db.Attendances.Add(new Attendance { ActivityId = activity.Id, MemberId = hostId, CreatedAt = createdAt });
         await accounts.SaveForAsync(hostId, () => db.SaveChangesAsync(cancelToken), cancelToken);
+
         return activity.Id;
     }
 
@@ -49,6 +49,7 @@ internal sealed class ActivityService(IActivitiesDbContext db, IActivityVisibili
         var before = await lockOwnAsync(id, memberId, cancelToken);
         if (before.CanceledAt != null)
             throw Errors.ActivityCanceled();
+
         var after = new Activity
         {
             Id = id,
@@ -72,8 +73,11 @@ internal sealed class ActivityService(IActivitiesDbContext db, IActivityVisibili
             .SetProperty(x => x.StartsAt, after.StartsAt)
             .SetProperty(x => x.TimeZone, after.TimeZone)
             .SetProperty(x => x.UpdatedAt, after.UpdatedAt), cancelToken);
+
+        // The others have to know about another time or place, and about nothing else.
         if ((before.StartsAt, before.TimeZone, before.City, before.Venue) != (after.StartsAt, after.TimeZone, after.City, after.Venue))
             await mails.WriteRoundAsync(after, OutgoingMailKind.Changed, memberId, cancelToken);
+
         await transaction.CommitAsync(cancelToken);
     }
 
@@ -81,41 +85,65 @@ internal sealed class ActivityService(IActivitiesDbContext db, IActivityVisibili
     {
         await using var transaction = await db.BeginAsync(cancelToken);
         var activity = await lockOwnAsync(id, memberId, cancelToken);
-        if (activity.CanceledAt != null == canceled)
+        var isCanceled = activity.CanceledAt != null;
+        if (isCanceled == canceled)
             return;
+
         var changedAt = now;
         await db.Activities.Where(a => a.Id == id).ExecuteUpdateAsync(a => a
             .SetProperty(x => x.CanceledAt, canceled ? changedAt : null)
             .SetProperty(x => x.UpdatedAt, changedAt), cancelToken);
-        await mails.WriteRoundAsync(activity, canceled ? OutgoingMailKind.Canceled : OutgoingMailKind.Reactivated, memberId, cancelToken);
+
+        var kind = canceled ? OutgoingMailKind.Canceled : OutgoingMailKind.Reactivated;
+        await mails.WriteRoundAsync(activity, kind, memberId, cancelToken);
+
         await transaction.CommitAsync(cancelToken);
     }
 
     public async Task DeleteAsync(Guid id, Guid memberId, bool isModerator, CancellationToken cancelToken)
     {
         // The host never changes, so this needs no lock.
-        var activity = await visibility.VisibleActivities.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id, cancelToken)
-            ?? throw Errors.ActivityNotFound();
+        var activity = await findAsync(id, cancelToken);
         if (activity.HostId != memberId && !isModerator)
             throw Errors.NotHost();
-        if (!await removal.RemoveAsync(id, memberId, cancelToken))
+
+        var isRemoved = await removal.RemoveAsync(id, memberId, cancelToken);
+        if (!isRemoved)
             throw Errors.ActivityNotFound();
     }
+
+    private async Task checkLimitAsync(Guid hostId, DateTime createdAt, CancellationToken cancelToken)
+    {
+        var wait = await db.Activities.Where(a => a.HostId == hostId)
+            .Select(a => a.CreatedAt)
+            .FindWaitAsync(settings.CurrentValue.MaxPerDay, day, createdAt, cancelToken);
+        if (wait != null)
+            throw Errors.TooManyActivities(wait.Value);
+    }
+
+    private async Task<Activity> findAsync(Guid id, CancellationToken cancelToken) =>
+        await visibility.VisibleActivities.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id, cancelToken) ?? throw Errors.ActivityNotFound();
 
     /// <summary>Holds an activity that the member can still change: the host's own, before it starts.</summary>
     private async Task<Activity> lockOwnAsync(Guid id, Guid memberId, CancellationToken cancelToken)
     {
-        await db.LockAsync(id, cancelToken);
-        var activity = await visibility.VisibleActivities.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id, cancelToken)
-            ?? throw Errors.ActivityNotFound();
+        await db.LockActivityAsync(id, cancelToken);
+
+        var activity = await findAsync(id, cancelToken);
         if (activity.HostId != memberId)
             throw Errors.NotHost();
-        return activity.StartsAt > now ? activity : throw Errors.ActivityStarted();
+        if (activity.StartsAt <= now)
+            throw Errors.ActivityStarted();
+
+        return activity;
     }
 
     private DateTime startOf(SaveActivityDTO input)
     {
         var startsAt = TimeZones.ToUtc(input.StartsAtLocal, input.TimeZone);
-        return startsAt > now ? startsAt : throw Errors.StartInPast();
+        if (startsAt <= now)
+            throw Errors.StartInPast();
+
+        return startsAt;
     }
 }
