@@ -8,14 +8,8 @@ import { reload } from '../api/reload';
 import { Dialog } from './dialog';
 import { Form } from './form/form';
 import { maxLength } from './form/rules';
+import { reportReasons } from './report-reasons';
 import { toasts } from './toasts';
-
-const reasons: Record<ReportReason, string> = {
-  Spam: 'Spam or advertising',
-  Harassment: 'Harassment or threats',
-  Inappropriate: 'Inappropriate content',
-  Other: 'Something else',
-};
 
 interface Reported extends Pick<CreateReportDto, 'kind' | 'targetId'> {
   /** What it is, after the word "Report": "this activity", "Bob Lindgren". */
@@ -81,7 +75,7 @@ function ReportForm({ kind, targetId, onClose }: Omit<DialogProps, 'name' | 'ope
     >
       <Radio.Group label="What is wrong?" {...form.getInputProps('reason')}>
         <Stack gap={0}>
-          {Object.entries(reasons).map(([value, label]) => (
+          {Object.entries(reportReasons).map(([value, label]) => (
             <Radio key={value} value={value} label={label} />
           ))}
         </Stack>

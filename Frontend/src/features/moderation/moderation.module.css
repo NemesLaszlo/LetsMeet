@@ -1,0 +1,44 @@
+.filter {
+  align-self: flex-start;
+  width: 100%;
+  max-width: 20rem;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  color: var(--mantine-color-anchor);
+  font-weight: 500;
+  text-decoration: none;
+
+  @mixin hover {
+    text-decoration: underline;
+  }
+}
+
+.report {
+  max-width: 44rem;
+}
+
+.part {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+
+  @media (min-width: $sm) {
+    padding: 1.25rem;
+  }
+}
+
+.text {
+  padding-left: 0.875rem;
+  border-left: 3px solid var(--mantine-color-default-border);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.photo {
+  width: min(100%, 18rem);
+}

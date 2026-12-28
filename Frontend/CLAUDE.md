@@ -32,7 +32,7 @@ http://localhost:4230/e2e/parts/ shows every shared part on one page.
 | `src/app/` | the frame: routes, who may open them, header, menus, `navigation.ts` |
 | `src/features/<name>/` | the pages, with `routes.tsx`, `mocks.ts` and tests of their own |
 | `src/shared/` | what more than one feature uses. `brand.ts` has the name and the start page, `paths.ts` every address |
-| `src/theme/` | colors and sizes of all Mantine components |
+| `src/styles/` | the colors, the sizes of all Mantine components and the shared styles |
 | `src/mocks/` | the stand-in for the server in tests: people, scenarios, `world.ts` with what it remembers, `hub.ts` for the messages about comments, and `demo/` with the invented members and activities. Not in the build |
 | `e2e/` | browser tests; `support.ts` has the checks that every page has to pass |
 
@@ -125,7 +125,7 @@ Hiding something is only for the eyes. The server refuses everybody without the 
 | `<DataTable>`, `<Pager>` | rows with several values, as cards on a phone; pages of a list |
 | `DatePicker`, `DateTimePicker`, `TimePicker` of `@mantine/dates` | the theme gives them their sizes, names and AM/PM. Import them in the page that needs them, because they are large |
 | `<PermissionMatrix offered value onChange>` | the table of permissions with checkboxes, cards where it is narrow. `offered` is the list of the server. In a `<Dialog>` give the dialog `size="xl"` |
-| `<Badge tone>`, `<MemberAvatar>`, `<CategoryPicture>` | the one badge, the photo or first letters of a member, the drawing of a category |
+| `<Badge tone>`, `<MemberAvatar>`, `<Photo>`, `<CategoryPicture>` | the one badge, the photo or first letters of a member, one of their photos in full, the drawing of a category |
 | `<MemberCard member note action>`, `<FollowButton>` | a member in a list, and following them. The button changes at once and back when it fails; it is not there for oneself |
 | `<MemberList>`, `<ActivityList>` | whole lists of these cards in parts, activities also with a heading for each day |
 | `<ActivityCard activity withDay>` | an activity in a list, with the time of the reader and the one of the place |
@@ -147,7 +147,8 @@ Hiding something is only for the eyes. The server refuses everybody without the 
   move the focus to its neighbor or to the heading.
 - **A file cannot be sent in a unit test**, because Vitest cannot read the files of jsdom. Send it in a browser test, as `e2e/members.spec.ts` does.
 - `crypto.randomUUID` is missing without HTTPS. `newId()` makes the ids that the browser gives.
-- Errors are `AppError`. Its `message` can be shown as it is. Do not write `catch` blocks with texts of their own.
+- Errors are `AppError`. Its `message` can be shown as it is. Do not write `catch` blocks with texts of their own. Where the text of the server is not
+  good enough for a person, give the code one in `textsByCode` of `src/api/app-error.ts`.
 
 ## Look
 

@@ -26,7 +26,7 @@ describe('when nobody is signed in anymore', () => {
   it('signing out does not lead the next person to the page of this one', async () => {
     const { user, client, address } = openApp('/account', { user: 'sam' });
     await waitFor(() =>
-      expect(client.getQueryData(openReportsQuery.queryKey)).toEqual({ openReports: 3 }),
+      expect(client.getQueryData(openReportsQuery.queryKey)).toEqual({ openReports: 5 }),
     );
     await user.click(await screen.findByRole('button', { name: /^Menu of Sam/ }));
     await user.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
@@ -77,7 +77,7 @@ describe('when nobody is signed in anymore', () => {
 
 it('shows the pages of the new person when somebody else has signed in in another tab', async () => {
   const { client } = openApp('/activities', { user: 'sam' });
-  await screen.findByRole('button', { name: 'Menu of Sam Okafor, 3 open reports' });
+  await screen.findByRole('button', { name: 'Menu of Sam Okafor, 5 open reports' });
   client.setQueryData(['activities', 'list'], ['what Sam sees']);
 
   const { mainPhotoId: _, ...bob } = byName('bob');

@@ -4,13 +4,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { type MemberDto, photosDelete, photosSetMain } from '../../api/generated';
 import { confirm } from '../../shared/confirm';
 import { Dialog } from '../../shared/dialog';
+import { Photo } from '../../shared/member/photo';
 import { ReportButton } from '../../shared/report-dialog';
 import { hasPermission } from '../../shared/session/session';
 import { useUser } from '../../shared/session/user-context';
 import { toasts } from '../../shared/toasts';
 import { useAction } from '../../shared/use-action';
 import classes from './photos.module.css';
-import { Picture } from './picture';
 import { reloadPhotos } from './reload-photos';
 
 interface Props {
@@ -68,7 +68,7 @@ function Content({ member, index, onChange, onDelete }: Omit<Props, 'opened'> & 
   return (
     <Stack>
       <div className={classes.large}>
-        <Picture key={id} id={id} alt={`Photo ${index + 1} of ${displayName}`} />
+        <Photo key={id} id={id} alt={`Photo ${index + 1} of ${displayName}`} />
       </div>
       {photos.length > 1 && (
         <div className={classes.steps}>

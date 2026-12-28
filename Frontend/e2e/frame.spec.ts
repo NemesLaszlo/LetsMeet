@@ -41,7 +41,7 @@ checkPages([
 inBothThemes(() => {
   test('the menu of the own picture', async ({ page, isMobile }) => {
     await open(page, '/activities', administrator);
-    await page.getByRole('button', { name: 'Menu of Ava Moreno, 3 open reports' }).click();
+    await page.getByRole('button', { name: 'Menu of Ava Moreno, 5 open reports' }).click();
     await expect(page.getByRole('menuitem', { name: 'Administration' })).toBeVisible();
     const isPhone = isMobile && page.viewportSize()!.width < 768;
     await expect(page.getByRole('menuitem', { name: 'Activities' })).toBeVisible({

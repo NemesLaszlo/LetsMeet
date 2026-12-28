@@ -22,11 +22,13 @@ const texts: Record<ErrorKind, string> = {
 };
 
 /**
- * Errors inside the server that need a text of their own, by the code. Every other refusal brings its text along, and every other error inside
- * the server gets the general one.
+ * Codes with a text of their own. Every other refusal is shown with the text that it brings along, and every other error inside the server with
+ * the general one.
  */
 const textsByCode = new Map([
   ['FileStoreUnavailable', 'Photos cannot be reached right now. Try again in a few minutes.'],
+  ['CannotJudgeSelf', 'This report is about you, so another moderator has to decide.'],
+  ['ReportAlreadyClosed', 'Another moderator was faster and has closed this report.'],
 ]);
 
 interface Details {
@@ -74,14 +76,14 @@ export function errorFromAnswer(
   if (!isRecord(body)) return new AppError(kindOf(status));
   const code = textOf(body.error);
   const ownText = textsByCode.get(code ?? '');
-  // Such an answer has the status of a server that is away, but this one has answered.
-  const kind = ownText ? 'server' : kindOf(status);
+  // The server is not away when it can say what is wrong. A proxy in front of it has no such code.
+  const kind = status === 503 && ownText ? 'server' : kindOf(status);
   // A text about an error inside the server helps nobody who uses the page.
   const internal = kind === 'server' || kind === 'offline';
   const message = textOf(body.message);
   const wait = waitText(Number(retryAfter));
   return new AppError(kind, {
-    message: internal ? ownText : message && wait ? `${message} ${wait}` : message,
+    message: ownText ?? (internal ? null : message && wait ? `${message} ${wait}` : message),
     code,
     fields: fieldsOf(body.details),
     requestId: textOf(body.requestId),

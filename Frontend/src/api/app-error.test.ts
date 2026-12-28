@@ -58,6 +58,14 @@ it.each([
   expect(errorFromAnswer(429, { message: 'Too many.' }, retryAfter).message).toBe(message);
 });
 
+it('has a better text for some codes', () => {
+  const answer = { error: 'ReportAlreadyClosed', message: 'The report is closed.' };
+  expect(errorFromAnswer(409, answer)).toMatchObject({
+    kind: 'conflict',
+    message: 'Another moderator was faster and has closed this report.',
+  });
+});
+
 it('reads an answer that a proxy wrote', () => {
   expect(errorFromAnswer(502, '<html>').message).toContain('cannot be reached');
 });

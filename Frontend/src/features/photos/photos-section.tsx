@@ -4,13 +4,13 @@ import { useRef, useState } from 'react';
 import { useOutletContext } from 'react-router';
 import type { MemberDto } from '../../api/generated';
 import { Badge } from '../../shared/badge';
+import { Photo } from '../../shared/member/photo';
 import { useUser } from '../../shared/session/user-context';
 import { StatePanel } from '../../shared/states/state-panel';
 import { useFocusAfterRemoval } from '../../shared/use-focus-after-removal';
 import { AddPhoto } from './add-photo';
 import { PhotoDialog } from './photo-dialog';
 import classes from './photos.module.css';
-import { Picture } from './picture';
 
 /** The photos of the member whose page this is in. */
 export function Component() {
@@ -38,7 +38,7 @@ export function Component() {
         {photos.map(({ id, isMain }, index) => (
           <li key={id}>
             <UnstyledButton className={classes.thumb} onClick={() => setOpened(id)}>
-              <Picture id={id} alt={`Photo ${index + 1} of ${displayName}`} />
+              <Photo id={id} alt={`Photo ${index + 1} of ${displayName}`} />
               {isMain && isOwn && (
                 <span className={classes.mark}>
                   <Badge>Main photo</Badge>

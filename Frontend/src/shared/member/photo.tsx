@@ -1,7 +1,7 @@
 import { IconPhotoOff } from '@tabler/icons-react';
 import { useState } from 'react';
-import { photoAddress } from '../../shared/member/photo-address';
-import classes from './photos.module.css';
+import { photoAddress } from './photo-address';
+import classes from './photo.module.css';
 
 interface Props {
   id: string;
@@ -12,7 +12,7 @@ interface Props {
  * A photo, or a quiet sign in its place when it has been deleted in the meantime. Always the large file: the small one has 128 pixels, for the
  * picture next to a name.
  */
-export function Picture({ id, alt }: Props) {
+export function Photo({ id, alt }: Props) {
   const [missing, setMissing] = useState(false);
   if (missing) {
     return (
