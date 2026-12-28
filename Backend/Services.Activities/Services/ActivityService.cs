@@ -38,7 +38,7 @@ internal sealed class ActivityService(IActivitiesDbContext db, IActivityVisibili
         };
         db.Activities.Add(activity);
         db.Attendances.Add(new Attendance { ActivityId = activity.Id, MemberId = hostId, CreatedAt = createdAt });
-        await accounts.SaveForAsync(hostId, () => db.SaveChangesAsync(cancelToken), cancelToken);
+        await accounts.SaveForAsync(hostId, () => db.SaveDespiteDeadlocksAsync(cancelToken), cancelToken);
 
         return activity.Id;
     }

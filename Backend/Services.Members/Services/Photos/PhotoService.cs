@@ -39,7 +39,7 @@ internal sealed class PhotoService(IMembersDbContext db, IMemberVisibility membe
         {
             await saveAsync(photo, PhotoSize.Full, picture.Full, cancelToken);
             await saveAsync(photo, PhotoSize.Thumb, picture.Thumb, cancelToken);
-            var isMain = await accounts.SaveForAsync(memberId, () => storeAsync(photo, cancelToken), cancelToken);
+            var isMain = await accounts.SaveForAsync(memberId, () => db.RunDespiteDeadlocksAsync(() => storeAsync(photo, cancelToken)), cancelToken);
             return new PhotoDTO { Id = photo.Id, IsMain = isMain, Width = photo.Width, Height = photo.Height, CreatedAt = photo.CreatedAt };
         }
         catch (Exception)

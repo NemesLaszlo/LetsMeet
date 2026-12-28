@@ -1,3 +1,4 @@
+using LetsMeet.Common.Services.Saving;
 using Microsoft.EntityFrameworkCore;
 
 namespace LetsMeet.Common.Services.Accounts;
@@ -20,9 +21,10 @@ public static class AccountGone
         {
             return await save();
         }
-        catch (DbUpdateException)
+        catch (Exception ex) when (ex is DbUpdateException || ex.IsDeadlock())
         {
-            // Each engine reports a missing row in its own way, so look for it instead.
+            // Each engine reports a missing row in its own way, so look for it instead. While somebody deletes the account, it can also be a
+            // deadlock.
             if (await accounts.Accounts.AnyAsync(a => a.Id == accountId, cancelToken))
                 throw;
 

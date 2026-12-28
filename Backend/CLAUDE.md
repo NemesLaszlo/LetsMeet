@@ -82,6 +82,12 @@ each group. The solution shows the projects in the same order: Common, Services,
 - **Limits:** what an administrator may change is in `<Name>Settings` with a `[Range]`, and is read through `IOptionsMonitor` each time. Everything else is a
   constant in `<Name>Limits`. Lengths of columns and of input use the same constant. `FindWaitAsync` counts what somebody did in the last minute or day.
 - **Transactions** begin with `BeginAsync` of `Common/Services/Saving/`, because MySQL has another default than the others.
+- **Deadlocks:** two transactions wait for each other. The database ends one of them, and that one has to begin again. EF Core wraps the error in an
+  `InvalidOperationException`, which `catch (DbUpdateException)` misses, so a catch block asks `IsDeadlock()` too. Whoever adds a row of a member can meet the
+  deletion of that account. Choose by what is saved:
+  - a row of which there can be only one: `TrySaveAsync`, see "Unique rows"
+  - other rows in one `SaveChangesAsync`: `SaveDespiteDeadlocksAsync`
+  - a transaction: `RunDespiteDeadlocksAsync` around all of it, from `BeginAsync` to the commit. All of it can run again, so messages and files come after it
 - **Own data:** a feature that stores something of a member adds it to the download in its `OwnDataPart`.
 - **Unique rows:** save them with `TrySaveAsync`. It is false when somebody else was faster, and it knows how the engines report that.
   A refused insert is not logged as an error (`AppDbFactory`).

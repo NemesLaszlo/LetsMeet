@@ -55,7 +55,7 @@ internal sealed class ReportService(IModerationDbContext db, IEnumerable<IReport
         {
             return await accounts.SaveForAsync(reporterId, () => db.TrySaveAsync(existsAsync, cancelToken), cancelToken);
         }
-        catch (DbUpdateException)
+        catch (Exception ex) when (ex is DbUpdateException || ex.IsDeadlock())
         {
             // The account of the owner can be gone since the first look.
             await findOwnerAsync(input, cancelToken);
