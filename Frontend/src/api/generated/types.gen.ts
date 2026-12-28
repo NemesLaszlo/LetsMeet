@@ -217,7 +217,7 @@ export type CommentDto = {
     activityId: string;
     author: MemberCardDto;
     /**
-     * Plain text with line breaks. Show it as text: it is not checked for HTML.
+     * Plain text with line breaks. Show it as text: it is not checked for HTML. It is empty only in the answer to a comment that is sent again and was removed meanwhile. Do not show that one.
      */
     body: string;
     /**
@@ -246,7 +246,7 @@ export type CommentListDto = {
      */
     items: Array<CommentDto>;
     /**
-     * Everything up to this number is known now. Ask for the changes after it.
+     * Everything up to this number is known now. Ask for the changes after it. In a part that was asked for with `before` do not use it: that part says nothing about newer ones.
      */
     lastSequence: number;
     /**

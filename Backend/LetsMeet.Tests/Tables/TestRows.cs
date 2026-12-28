@@ -11,8 +11,9 @@ internal static class TestRows
 {
     public static readonly DateTime Now = new(2026, 12, 28, 12, 0, 0, DateTimeKind.Utc);
 
-    public static Activity Activity(Guid? hostId = null) => new()
+    public static Activity Activity(Guid? hostId = null, Guid? id = null) => new()
     {
+        Id = id ?? Guid.CreateVersion7(),
         HostId = hostId ?? Guid.NewGuid(),
         Title = "Coffee by the river",
         Description = "Bring a book.",

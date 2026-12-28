@@ -2121,7 +2121,7 @@
           },
           "body": {
             "type": "string",
-            "description": "Plain text with line breaks. Show it as text: it is not checked for HTML."
+            "description": "Plain text with line breaks. Show it as text: it is not checked for HTML. It is empty only in the answer to a comment that is sent again and was removed meanwhile. Do not show that one."
           },
           "sequence": {
             "type": "integer",
@@ -2168,7 +2168,7 @@
           },
           "lastSequence": {
             "type": "integer",
-            "description": "Everything up to this number is known now. Ask for the changes after it.",
+            "description": "Everything up to this number is known now. Ask for the changes after it. In a part that was asked for with \u0060before\u0060 do not use it: that part says nothing about newer ones.",
             "format": "int64"
           },
           "hasMore": {

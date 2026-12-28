@@ -19,7 +19,7 @@ internal sealed class TwoServers : IAsyncDisposable
     private readonly TestApp[] _servers;
     private int _next;
 
-    private TwoServers(TestEngineDatabase database, params (string, string)[] settings)
+    private TwoServers(TestEngineDatabase database, Action<IServiceCollection>? addServices, (string, string)[] settings)
     {
         _database = database;
         _servers = [.. Enumerable.Range(0, 2).Select(_ => new TestApp([.. database.Settings, .. settings])
@@ -29,6 +29,7 @@ internal sealed class TwoServers : IAsyncDisposable
                 TestLogin.Add(services);
                 TestAccounts.Add(services);
                 services.AddSingleton<TimeProvider>(Clock);
+                addServices?.Invoke(services);
             }
         })];
     }
@@ -37,15 +38,18 @@ internal sealed class TwoServers : IAsyncDisposable
 
     /// <param name="type">The engine.</param>
     /// <param name="withMail">Whether the settings name a mail server. Nothing listens there.</param>
-    public static async Task<TwoServers> StartAsync(DbType type, bool withMail = true)
+    /// <param name="addServices">Stand-ins for services of the application.</param>
+    /// <param name="settings">More settings.</param>
+    public static async Task<TwoServers> StartAsync(DbType type, bool withMail = true, Action<IServiceCollection>? addServices = null,
+        params (string, string)[] settings)
     {
         var database = new TestEngineDatabase(type);
         await database.MigrateAsync();
         await using (var db = database.Open())
             await TestAccounts.CreateTableAsync(db);
-        return new TwoServers(database, withMail
-            ? [("EmailSettings:Host", "127.0.0.1"), ("EmailSettings:Port", "9"), ("EmailSettings:SenderAddress", "no-reply@example.com")]
-            : []);
+        return new TwoServers(database, addServices, withMail
+            ? [("EmailSettings:Host", "127.0.0.1"), ("EmailSettings:Port", "9"), ("EmailSettings:SenderAddress", "no-reply@example.com"), .. settings]
+            : settings);
     }
 
     public AppDb Open() => _database.Open();
@@ -62,7 +66,13 @@ internal sealed class TwoServers : IAsyncDisposable
     public Task<Browser[]> SignUpAsync(int count) => Task.WhenAll(Enumerable.Range(0, count).Select(i => SignUpAsync($"Member {i:00}")));
 
     public Browser BrowserOf(Guid accountId, params Permission[] permissions) =>
-        new(accountId, TestLogin.SignIn(_servers[Interlocked.Increment(ref _next) % 2].CreateClient(), accountId, permissions));
+        BrowserAt(Interlocked.Increment(ref _next) % 2, accountId, permissions);
+
+    /// <param name="server">0 or 1.</param>
+    /// <param name="accountId">The account.</param>
+    /// <param name="permissions">What it was given.</param>
+    public Browser BrowserAt(int server, Guid accountId, params Permission[] permissions) =>
+        new(accountId, TestLogin.SignIn(_servers[server].CreateClient(), accountId, permissions), _servers[server]);
 
     public async ValueTask DisposeAsync()
     {

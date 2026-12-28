@@ -22,8 +22,12 @@ public static class Startup
     public static IServiceCollection AddComments<TDb>(this IServiceCollection services, IConfiguration configuration) where TDb : ICommentsDbContext
     {
         services.AddScoped<ICommentsDbContext>(s => s.GetRequiredService<TDb>())
+            .AddScoped<ICommentService, CommentService>()
+            .AddScoped<ICommentRemoval, CommentRemoval>()
+            .AddSingleton<ICommentSender, CommentSender>()
             .AddScoped<IOwnDataPart, OwnDataPart>();
         var signalR = services.AddSignalR()
+            .AddHubOptions<CommentsHub>(options => options.MaximumReceiveMessageSize = CommentLimits.MaxHubMessageSize)
             .AddJsonProtocol(json => json.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter(null, allowIntegerValues: false)));
         // A comment that arrives at one server has to reach the browsers of all others.
         if (string.Equals(configuration["CacheSettings:Type"], "Redis", StringComparison.OrdinalIgnoreCase))

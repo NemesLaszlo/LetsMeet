@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace LetsMeet.Services.Activities.Services;
 
 /// <summary>Lets one request at a time change an activity, on all servers.</summary>
-internal static class ActivityLock
+public static class ActivityLock
 {
     /// <summary>
     /// Begins a transaction. Each statement in it sees what others have committed by then: with the default of MySQL, one that waited for the

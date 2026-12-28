@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace LetsMeet.Tests.Infrastructure;
 
 /// <summary>Somebody who is signed in.</summary>
-internal sealed record Browser(Guid Id, HttpClient Client)
+internal sealed record Browser(Guid Id, HttpClient Client, TestApp Server)
 {
     public async Task<T> GetAsync<T>(string path) => (await Client.GetFromJsonAsync<T>(path, TwoServers.Json))!;
 

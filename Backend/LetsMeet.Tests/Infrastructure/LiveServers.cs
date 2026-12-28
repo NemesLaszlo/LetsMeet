@@ -5,8 +5,10 @@ namespace LetsMeet.Tests.Infrastructure;
 /// <summary>The servers of <c>Live/compose.yaml</c>, which only run when somebody started them.</summary>
 public static class LiveServers
 {
+    public const int RedisPort = 33379;
+
     public static (string, string)[] Redis { get; } =
-        [("CacheSettings:Type", "Redis"), ("CacheSettings:RedisCacheSettings:Configuration", "127.0.0.1:33379")];
+        [("CacheSettings:Type", "Redis"), ("CacheSettings:RedisCacheSettings:Configuration", $"127.0.0.1:{RedisPort}")];
 
     /// <summary>Leaves the test out unless somebody asked for those that need these servers.</summary>
     public static void Need()

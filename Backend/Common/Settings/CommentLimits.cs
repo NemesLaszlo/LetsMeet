@@ -12,4 +12,10 @@ public static class CommentLimits
 
     /// <summary>How many changes one answer covers. A page that missed more asks again.</summary>
     public const int ChangesCount = 200;
+
+    /// <summary>
+    /// The largest message that a browser can send to the hub, in bytes. The only one that there is has a name and an id. SignalR closes
+    /// the connection of whoever sends more.
+    /// </summary>
+    public const int MaxHubMessageSize = 1024;
 }

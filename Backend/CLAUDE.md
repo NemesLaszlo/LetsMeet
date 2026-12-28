@@ -90,6 +90,10 @@ calls them. The solution shows the projects in the same order: Common, Services,
 - **Changes of an activity and of what belongs to it** (who goes, comments, mails): `BeginAsync`, then `LockAsync` of `ActivityLock` as the first
   statement, and only then read and check. The row of the activity is held until the commit, so nobody joins while the host cancels. Nothing may lock
   another row before it: two requests that wait for each other end in an error.
+- **Comments** have numbers: each new and each removed one takes the next `CommentSequence` of its activity, under the lock above. Every read takes the
+  counter first and answers only up to it, so a page that asks for the changes after its last number misses nothing.
+- **Messages to open pages:** the hub only sends. Store first, send after the commit through `ICommentSender`, which waits two seconds at most and never
+  fails. A message can get lost, so there has to be a request that brings the same.
 - **Scheduled jobs:** an `IHostedJob` of CommonLibraries runs on every server. Its `Run` calls `IJobRunService.RunOnceAsync`, which lets one server
   work in each interval. The first claim makes the row of the job. A run whose server dies is not repeated, so a job looks for everything that is left, not for "since the last run".
 - **Files:** `IFileStore.SaveAsync` returns the key for the database. A stored file never changes. Files that go together, such as the sizes of
@@ -98,7 +102,7 @@ calls them. The solution shows the projects in the same order: Common, Services,
 - **Mail:** `IEmailSender.IsEnabled` is false without a mail server, and every page that needs mail has another way then.
 - **Readiness:** `AddReadyCheck` only for what a server can do nothing without, which is the database. Everything else that servers share is
   added with `AddOptionalReadyCheck`: if it took a server out, it would take all of them out at once.
-- **Comments** say why, and what goes wrong otherwise. A warning in the log says what is wrong, what can happen and what to do.
+- **Comments in the code** say why, and what goes wrong otherwise. A warning in the log says what is wrong, what can happen and what to do.
 - **`Program.cs`** reads like a table of contents: command line, host, services, start, middleware and endpoints. Each line has a comment that
   says what it adds, and why it is there if the order matters.
 - **Start:** everything that can fail before the first request is inside the `try` of `Program.cs`, with its `step`. It ends in one line, and the

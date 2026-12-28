@@ -11,7 +11,10 @@ public class CommentDTO
 
     public required MemberCardDTO Author { get; init; }
 
-    /// <summary>Plain text with line breaks. Show it as text: it is not checked for HTML.</summary>
+    /// <summary>
+    /// Plain text with line breaks. Show it as text: it is not checked for HTML. It is empty only in the answer to a comment that is sent
+    /// again and was removed meanwhile. Do not show that one.
+    /// </summary>
     public required string Body { get; init; }
 
     /// <summary>
