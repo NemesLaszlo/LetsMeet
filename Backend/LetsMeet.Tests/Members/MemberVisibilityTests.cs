@@ -24,7 +24,9 @@ public sealed class MemberVisibilityTests
     {
         await using var scope = _app.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDb>();
-        await TestAccounts.CreateAsync(db, ada, ben, cleo);
+        await TestAccounts.CreateTableAsync(db);
+        foreach (var account in new[] { ada, ben, cleo })
+            await TestAccounts.AddAsync(db, account);
         var photo = TestRows.Photo(ada.Id);
         _photo = photo.Id;
         db.AddRange(photo, new Member { Id = ada.Id, MainPhotoId = photo.Id }, new Member { Id = cleo.Id }, TestRows.Activity(ada.Id), TestRows.Activity(cleo.Id));

@@ -1,11 +1,9 @@
-using LetsMeet.Common;
-using LetsMeet.Common.Services.Accounts;
 using Microsoft.EntityFrameworkCore;
 
-namespace LetsMeet.Services.Activities.Services;
+namespace LetsMeet.Common.Services.Accounts;
 
 /// <summary>For the moment in which somebody deletes the account and still has a request on its way.</summary>
-internal static class AccountGone
+public static class AccountGone
 {
     /// <summary>
     /// Saves something of an account. When the database refuses it because the account is gone, the answer is that of a session that has

@@ -2,7 +2,10 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using LetsMeet.Common.Authorization;
+using LetsMeet.Common.Services.Accounts;
+using LetsMeet.Database;
 using LetsMeet.Tests.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace LetsMeet.Tests.Api;
 
@@ -10,7 +13,26 @@ namespace LetsMeet.Tests.Api;
 [Parallelizable(ParallelScope.All)]
 public sealed class EndpointTests
 {
-    private readonly TestApp _app = new() { AddServices = TestLogin.Add };
+    private static readonly AccountInfo ada = new() { Id = Guid.CreateVersion7(), UserName = "ada", DisplayName = "Ada", Disabled = false };
+
+    private readonly TestApp _app = new()
+    {
+        AddServices = services =>
+        {
+            TestLogin.Add(services);
+            TestAccounts.Add(services);
+        }
+    };
+
+    // Whoever has no account is signed out, whatever the endpoint.
+    [OneTimeSetUp]
+    public async Task AddAccount()
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDb>();
+        await TestAccounts.CreateTableAsync(db);
+        await TestAccounts.AddAsync(db, ada);
+    }
 
     [OneTimeTearDown]
     public ValueTask Stop() => _app.DisposeAsync();
@@ -35,7 +57,7 @@ public sealed class EndpointTests
         Assert.That(await signedInWithAsync(others), Is.EqualTo(HttpStatusCode.Forbidden), "with all others");
 
         Task<HttpStatusCode> signedInWithAsync(params Permission[] permissions) =>
-            sendAsync(TestLogin.SignIn(_app.CreateClient(), Guid.NewGuid(), permissions), endpoint);
+            sendAsync(signIn(permissions), endpoint);
     }
 
     [TestCase("GET", "/api/activities?filter=Everything", null)]
@@ -51,24 +73,26 @@ public sealed class EndpointTests
     [TestCase("POST", "/api/moderation/reports/{id}/close", """{"resolution":"None"}""")]
     [TestCase("POST", "/api/moderation/reports/{id}/close", """{"resolution":"AccountDeleted"}""")]
     public async Task What_the_description_does_not_allow_is_refused(string method, string path, string? body) =>
-        Assert.That(await sendAsync(TestLogin.SignIn(_app.CreateClient(), Guid.NewGuid(), Permission.SuperAdmin), new(method, path, null, "", Body: body)),
+        Assert.That(await sendAsync(signIn(Permission.SuperAdmin), new(method, path, null, "", Body: body)),
             Is.EqualTo(HttpStatusCode.BadRequest));
 
     [Test]
     public async Task A_photo_without_a_file_is_refused()
     {
         using var form = new MultipartFormDataContent { { new StringContent("0"), "cropX" } };
-        var response = await TestLogin.SignIn(_app.CreateClient(), Guid.NewGuid()).PostAsync("/api/photos", form);
+        var response = await signIn().PostAsync("/api/photos", form);
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
 
     [Test]
     public async Task An_endpoint_without_code_says_so()
     {
-        var response = await TestLogin.SignIn(_app.CreateClient(), Guid.NewGuid(), Permission.Moderator).GetAsync("/api/moderation/summary");
+        var response = await signIn(Permission.Moderator).GetAsync("/api/moderation/summary");
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotImplemented));
         Assert.That(await response.Content.ReadAsStringAsync(), Does.Contain("LetsMeet cannot do this yet."));
     }
+
+    private HttpClient signIn(params Permission[] permissions) => TestLogin.SignIn(_app.CreateClient(), ada.Id, permissions);
 
     private static async Task<HttpStatusCode> sendAsync(HttpClient client, Endpoint endpoint)
     {

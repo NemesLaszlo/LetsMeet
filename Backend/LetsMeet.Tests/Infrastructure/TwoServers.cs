@@ -1,0 +1,73 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using LetsMeet.Common.Authorization;
+using LetsMeet.Common.Services.Accounts;
+using LetsMeet.Database;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace LetsMeet.Tests.Infrastructure;
+
+/// <summary>Two servers on one database of any engine, with a mail server in their settings and a clock that both share.</summary>
+internal sealed class TwoServers : IAsyncDisposable
+{
+    /// <summary>A Wednesday in winter.</summary>
+    public static readonly DateTimeOffset Start = new(2027, 1, 13, 9, 0, 0, TimeSpan.Zero);
+
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+
+    private readonly TestEngineDatabase _database;
+    private readonly TestApp[] _servers;
+    private int _next;
+
+    private TwoServers(TestEngineDatabase database, params (string, string)[] settings)
+    {
+        _database = database;
+        _servers = [.. Enumerable.Range(0, 2).Select(_ => new TestApp([.. database.Settings, .. settings])
+        {
+            AddServices = services =>
+            {
+                TestLogin.Add(services);
+                TestAccounts.Add(services);
+                services.AddSingleton<TimeProvider>(Clock);
+            }
+        })];
+    }
+
+    public TestClock Clock { get; } = new(Start);
+
+    /// <param name="type">The engine.</param>
+    /// <param name="withMail">Whether the settings name a mail server. Nothing listens there.</param>
+    public static async Task<TwoServers> StartAsync(DbType type, bool withMail = true)
+    {
+        var database = new TestEngineDatabase(type);
+        await database.MigrateAsync();
+        await using (var db = database.Open())
+            await TestAccounts.CreateTableAsync(db);
+        return new TwoServers(database, withMail
+            ? [("EmailSettings:Host", "127.0.0.1"), ("EmailSettings:Port", "9"), ("EmailSettings:SenderAddress", "no-reply@example.com")]
+            : []);
+    }
+
+    public AppDb Open() => _database.Open();
+
+    /// <summary>A browser of a new member, at one of the servers in turn.</summary>
+    public async Task<Browser> SignUpAsync(string name = "Ada", params Permission[] permissions)
+    {
+        var account = new AccountInfo { Id = Guid.CreateVersion7(), UserName = $"{name}{Interlocked.Increment(ref _next)}", DisplayName = name, Disabled = false };
+        await using var db = Open();
+        await TestAccounts.AddAsync(db, account);
+        return BrowserOf(account.Id, permissions);
+    }
+
+    public Task<Browser[]> SignUpAsync(int count) => Task.WhenAll(Enumerable.Range(0, count).Select(i => SignUpAsync($"Member {i:00}")));
+
+    public Browser BrowserOf(Guid accountId, params Permission[] permissions) =>
+        new(accountId, TestLogin.SignIn(_servers[Interlocked.Increment(ref _next) % 2].CreateClient(), accountId, permissions));
+
+    public async ValueTask DisposeAsync()
+    {
+        foreach (var server in _servers)
+            await server.DisposeAsync();
+        await _database.DisposeAsync();
+    }
+}

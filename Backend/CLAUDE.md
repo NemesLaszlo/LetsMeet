@@ -58,7 +58,8 @@ calls them. The solution shows the projects in the same order: Common, Services,
    [A changed table](#a-changed-table).
 6. New settings: a comment above each value in `LetsMeet/appsettings.json`, and a check that `LetsMeet/SettingsCheck.cs` calls.
    `ReadSection` finds wrong forms, `CheckJob` also a wrong schedule. How a comment looks is under [Settings](#settings).
-7. Tests in `LetsMeet.Tests/`. A public endpoint also gets a line in [Public endpoints](#public-endpoints).
+7. Tests in `LetsMeet.Tests/`. `TestEngines` runs a class on all four engines, and `TwoServers` has two servers on one database with members to sign in.
+   A public endpoint also gets a line in [Public endpoints](#public-endpoints).
 
 ## Patterns
 
@@ -66,10 +67,13 @@ calls them. The solution shows the projects in the same order: Common, Services,
   `builder.Property(e => e.Id).ValueGeneratedNever()`: otherwise EF Core takes a new row that is found through a relation for an old one.
 - **Times** are UTC. `AppDb` cuts them to microseconds and gives them back as UTC, so browsers get a `Z`.
 - **DTOs** are named `<Entity>DTO`, `Create<Entity>DTO`, `Query<Entity>DTO`. Entities never leave a controller. Copy with `Convert` of CommonLibraries or by hand.
+- **Text of people** is plain text with `[StringLength]` and `[PlainText]`, which refuses characters that nobody can see. `Trim()` it when it is stored.
 - **Enums** are stored by their names, and JSON takes nothing but names. Give the column a length; a test checks that every name fits. Renaming a value
   loses it in the rows that have it.
 - **Who sees whom:** join `IMemberVisibility.VisibleMembers` in every query that shows a member or something of one. It leaves disabled accounts out.
   What belongs to somebody who is missing there answers 404.
+- **Which activities somebody sees:** `IActivityVisibility.VisibleActivities` leaves out those of disabled hosts. Everything that belongs to an activity
+  starts there and answers `ActivityNotFound` when the activity is missing.
 - **Accounts:** `User.GetAccountId()` is the signed-in person, in controllers and in the hub (`Context.User`). `IAccountQuery` has names and confirmed
   addresses. The features know nothing else about accounts. There is no login yet, so `Database/Services/AccountQuery.cs` has no accounts and nobody is visible.
 - **Errors:** `throw Errors.ActivityNotFound()`. Every error has the same body, also a 404 for an unknown address below `/api`. A new code goes to its group
@@ -80,7 +84,12 @@ calls them. The solution shows the projects in the same order: Common, Services,
 - **Own data:** a feature that stores something of a member adds it to the download in its `OwnDataPart`.
 - **Unique rows:** insert, and look for the other row when `SaveChangesAsync` throws `DbUpdateException`. Each engine reports it differently.
   A refused insert is not logged as an error (`AppDbFactory`).
+- **Accounts that are being deleted:** somebody can delete the account while a request of it is on its way. Save its rows inside
+  `IAccountQuery.SaveForAsync`, so the answer is 401 and not 500.
 - **Changes that two servers can make at once:** `ExecuteUpdateAsync` with the old state in the condition, then check the number of rows.
+- **Changes of an activity and of what belongs to it** (who goes, comments, mails): `BeginAsync`, then `LockAsync` of `ActivityLock` as the first
+  statement, and only then read and check. The row of the activity is held until the commit, so nobody joins while the host cancels. Nothing may lock
+  another row before it: two requests that wait for each other end in an error.
 - **Scheduled jobs:** an `IHostedJob` of CommonLibraries runs on every server. Its `Run` calls `IJobRunService.RunOnceAsync`, which lets one server
   work in each interval. The first claim makes the row of the job. A run whose server dies is not repeated, so a job looks for everything that is left, not for "since the last run".
 - **Files:** `IFileStore.SaveAsync` returns the key for the database. A stored file never changes. Files that go together, such as the sizes of
@@ -107,7 +116,7 @@ Controllers are thin: they name the permission and the answers, call a service, 
 - Return the DTO itself for a 200. For everything else name the status and the type: `[ProducesResponseType<ActivityDTO>(StatusCodes.Status201Created)]`.
 - Lists are `PaginationDTO<T>` with `QueryPageDTO`. A list that changes while somebody scrolls, such as the activities, has a cursor instead.
 
-`LetsMeet/openapi.json` is the description of the API. The frontend makes its client from it, so it is committed. After a change of an endpoint or a DTO write it again:
+`openapi.json` is the description of the API. The frontend makes its client from it, so it is committed. After a change of an endpoint or a DTO write it again:
 
 ```bash
 LETSMEET_WRITE_OPENAPI=1 dotnet test LetsMeet.slnx --filter Name~The_file_describes_the_API

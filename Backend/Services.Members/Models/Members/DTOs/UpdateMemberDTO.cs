@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using LetsMeet.Common.Models;
 using LetsMeet.Common.Settings;
 
 namespace LetsMeet.Services.Members.Models.Members.DTOs;
@@ -7,7 +8,7 @@ namespace LetsMeet.Services.Members.Models.Members.DTOs;
 public class UpdateMemberDTO
 {
     /// <summary>Plain text. Empty takes it away.</summary>
-    [Required(AllowEmptyStrings = true), StringLength(MemberLimits.BioLength)]
+    [Required(AllowEmptyStrings = true), StringLength(MemberLimits.BioLength), PlainText]
     public required string Bio { get; init; }
 
     /// <summary>Whether mails tell about changes of the activities that the member attends.</summary>

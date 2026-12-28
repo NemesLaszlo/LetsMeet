@@ -14,31 +14,31 @@ namespace LetsMeet.Tests.Activities;
 [Parallelizable(ParallelScope.Self)]
 public sealed class ActivityTests(DbType type)
 {
-    private ActivityHost _host = null!;
+    private TwoServers _servers = null!;
 
     [OneTimeSetUp]
-    public async Task Start() => _host = await ActivityHost.StartAsync(type);
+    public async Task Start() => _servers = await TwoServers.StartAsync(type);
 
     [OneTimeTearDown]
     public async Task Stop()
     {
-        if (_host != null) // null when this engine is left out
-            await _host.DisposeAsync();
+        if (_servers != null) // null when this engine is left out
+            await _servers.DisposeAsync();
     }
 
     [TearDown]
     public void SetClockBack()
     {
-        if (_host != null)
-            _host.Clock.Now = ActivityHost.Start;
+        if (_servers != null)
+            _servers.Clock.Now = TwoServers.Start;
     }
 
     [Test]
     public async Task A_new_activity_has_everything_and_its_host_goes()
     {
-        var ada = await _host.SignUpAsync();
-        var response = await ada.Client.PostAsJsonAsync("/api/activities", Browser.Form(title: "  Coffee  ", description: "Bring a book.\nOr two. 📚"));
-        var created = (await response.Content.ReadFromJsonAsync<ActivityDTO>(ActivityHost.Json))!;
+        var ada = await _servers.SignUpAsync();
+        var response = await ada.Client.PostAsJsonAsync("/api/activities", ActivityCalls.Form(title: "  Coffee  ", description: "Bring a book.\nOr two. 📚"));
+        var created = (await response.Content.ReadFromJsonAsync<ActivityDTO>(TwoServers.Json))!;
         Assert.That((response.StatusCode, response.Headers.Location!.AbsolutePath), Is.EqualTo((HttpStatusCode.Created, $"/api/activities/{created.Id}")));
         foreach (var activity in new[] { created, await ada.ReadAsync(created.Id) })
         {
@@ -49,68 +49,68 @@ public sealed class ActivityTests(DbType type)
             Assert.That((activity.IsHost, activity.IsGoing, activity.Canceled, activity.AttendeeCount), Is.EqualTo((true, true, false, 1)));
             Assert.That((activity.Host.Id, activity.Attendees.Single().Id), Is.EqualTo((ada.Id, ada.Id)));
         }
-        var other = await (await _host.SignUpAsync()).ReadAsync(created.Id);
+        var other = await (await _servers.SignUpAsync()).ReadAsync(created.Id);
         Assert.That((other.IsHost, other.IsGoing), Is.EqualTo((false, false)));
     }
 
     [Test]
     public async Task Input_that_makes_no_activity_is_refused()
     {
-        var ada = await _host.SignUpAsync();
+        var ada = await _servers.SignUpAsync();
         var mine = await ada.CreateAsync();
         foreach (var (form, answer) in new[]
         {
-            (Browser.Form(startsAtLocal: "2027-03-28T02:30"), "400 InvalidLocalTime"), (Browser.Form(timeZone: "Nowhere/City"), "400 InvalidTimeZone"),
-            (Browser.Form(startsAtLocal: "2027-01-13T10:00"), "400 StartInPast"), // now, in Budapest
-            (Browser.Form(title: "Coffee\nand cake"), "400 InvalidInput"), (Browser.Form(title: "   "), "400 InvalidInput"),
-            (Browser.Form(venue: "a\u0007b"), "400 InvalidInput"), (Browser.Form(description: "a\0b"), "400 InvalidInput")
+            (ActivityCalls.Form(startsAtLocal: "2027-03-28T02:30"), "400 InvalidLocalTime"), (ActivityCalls.Form(timeZone: "Nowhere/City"), "400 InvalidTimeZone"),
+            (ActivityCalls.Form(startsAtLocal: "2027-01-13T10:00"), "400 StartInPast"), // now, in Budapest
+            (ActivityCalls.Form(title: "Coffee\nand cake"), "400 InvalidInput"), (ActivityCalls.Form(title: "   "), "400 InvalidInput"),
+            (ActivityCalls.Form(venue: "a\u0007b"), "400 InvalidInput"), (ActivityCalls.Form(description: "a\0b"), "400 InvalidInput")
         })
         {
             Assert.That(await ada.SendAsync("POST", "/api/activities", form), Is.EqualTo(answer), "a new one");
             Assert.That(await ada.EditAsync(mine.Id, form), Is.EqualTo(answer), "a change");
         }
-        Assert.That(await ada.SendAsync("POST", "/api/activities", Browser.Form(startsAtLocal: "2027-01-13T10:01")), Is.EqualTo("201"));
+        Assert.That(await ada.SendAsync("POST", "/api/activities", ActivityCalls.Form(startsAtLocal: "2027-01-13T10:01")), Is.EqualTo("201"));
     }
 
     [Test]
     public async Task The_eleventh_activity_of_a_day_has_to_wait()
     {
-        var ada = await _host.SignUpAsync();
+        var ada = await _servers.SignUpAsync();
         for (var i = 0; i < 10; i++)
         {
             await ada.CreateAsync();
-            _host.Clock.Now += TimeSpan.FromMinutes(1);
+            _servers.Clock.Now += TimeSpan.FromMinutes(1);
         }
-        using var response = await ada.Client.PostAsJsonAsync("/api/activities", Browser.Form());
+        using var response = await ada.Client.PostAsJsonAsync("/api/activities", ActivityCalls.Form());
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
         Assert.That(await response.Content.ReadAsStringAsync(), Does.Contain("\"TooManyActivities\""));
         var wait = response.Headers.RetryAfter!.Delta!.Value;
         Assert.That(wait, Is.EqualTo(TimeSpan.FromDays(1) - TimeSpan.FromMinutes(10)), "until the first one is a day old");
-        Assert.That(await (await _host.SignUpAsync()).SendAsync("POST", "/api/activities", Browser.Form()), Is.EqualTo("201"), "somebody else");
-        _host.Clock.Now += wait - TimeSpan.FromSeconds(1);
-        Assert.That(await ada.SendAsync("POST", "/api/activities", Browser.Form()), Is.EqualTo("429 TooManyActivities"));
-        _host.Clock.Now += TimeSpan.FromSeconds(1);
-        Assert.That(await ada.SendAsync("POST", "/api/activities", Browser.Form()), Is.EqualTo("201"));
+        Assert.That(await (await _servers.SignUpAsync()).SendAsync("POST", "/api/activities", ActivityCalls.Form()), Is.EqualTo("201"), "somebody else");
+        _servers.Clock.Now += wait - TimeSpan.FromSeconds(1);
+        Assert.That(await ada.SendAsync("POST", "/api/activities", ActivityCalls.Form()), Is.EqualTo("429 TooManyActivities"));
+        _servers.Clock.Now += TimeSpan.FromSeconds(1);
+        Assert.That(await ada.SendAsync("POST", "/api/activities", ActivityCalls.Form()), Is.EqualTo("201"));
     }
 
     [Test]
     public async Task Only_the_host_changes_an_activity_and_only_before_it_starts()
     {
-        var (ada, ben) = (await _host.SignUpAsync(), await _host.SignUpAsync());
-        var moderator = await _host.SignUpAsync("Mia", Permission.Moderator);
+        var (ada, ben) = (await _servers.SignUpAsync(), await _servers.SignUpAsync());
+        var moderator = await _servers.SignUpAsync("Mia", Permission.Moderator);
         var id = (await ada.CreateAsync()).Id;
-        var form = Browser.Form(title: "Tea");
+        var form = ActivityCalls.Form(title: "Tea");
         foreach (var other in new[] { ben, moderator })
             Assert.That(new[] { await other.EditAsync(id, form), await other.CancelAsync(id), await other.ReactivateAsync(id) }, Is.All.EqualTo("403 NotHost"));
         Assert.That(await ben.DeleteAsync(id), Is.EqualTo("403 NotHost"));
         Assert.That(await ada.EditAsync(id, form), Is.EqualTo("200"));
         Assert.That(await ada.CancelAsync(id), Is.EqualTo("200"));
-        Assert.That(await ada.EditAsync(id, Browser.Form(title: "Beer")), Is.EqualTo("409 ActivityCanceled"));
+        Assert.That(await ada.EditAsync(id, ActivityCalls.Form(title: "Beer")), Is.EqualTo("409 ActivityCanceled"));
         var canceled = await ben.ReadAsync(id);
         Assert.That((canceled.Title, canceled.Canceled), Is.EqualTo(("Tea", true)));
         Assert.That(await ada.ReactivateAsync(id), Is.EqualTo("200"));
-        _host.Clock.Now = canceled.StartsAt;
-        Assert.That(new[] { await ada.EditAsync(id, Browser.Form(startsAtLocal: "2027-08-01T18:00")), await ada.CancelAsync(id), await ada.ReactivateAsync(id) },
+        _servers.Clock.Now = canceled.StartsAt;
+        Assert.That(new[] { await ada.EditAsync(id, ActivityCalls.Form(startsAtLocal: "2027-08-01T18:00")), await ada.CancelAsync(id), await ada.ReactivateAsync(id) },
             Is.All.EqualTo("409 ActivityStarted"));
         var started = await ben.ReadAsync(id);
         Assert.That((started.Title, started.Canceled), Is.EqualTo(("Tea", false)));
@@ -119,7 +119,7 @@ public sealed class ActivityTests(DbType type)
     [Test]
     public async Task Joining_and_leaving_twice_changes_nothing_the_second_time()
     {
-        var (ada, ben) = (await _host.SignUpAsync(), await _host.SignUpAsync());
+        var (ada, ben) = (await _servers.SignUpAsync(), await _servers.SignUpAsync());
         var id = (await ada.CreateAsync()).Id;
         Assert.That(new[] { await ben.LeaveAsync(id), await ben.JoinAsync(id), await ben.JoinAsync(id) }, Is.All.EqualTo("204"));
         var joined = await ben.ReadAsync(id);
@@ -133,7 +133,7 @@ public sealed class ActivityTests(DbType type)
     [Test]
     public async Task Who_goes_stays_through_a_cancel_and_nobody_joins_after_it_or_after_the_start()
     {
-        var (ada, ben, cleo) = (await _host.SignUpAsync(), await _host.SignUpAsync(), await _host.SignUpAsync());
+        var (ada, ben, cleo) = (await _servers.SignUpAsync(), await _servers.SignUpAsync(), await _servers.SignUpAsync());
         var activity = await ada.CreateAsync();
         await ben.JoinAsync(activity.Id);
         await ada.CancelAsync(activity.Id);
@@ -141,7 +141,7 @@ public sealed class ActivityTests(DbType type)
         Assert.That(await ben.JoinAsync(activity.Id), Is.EqualTo("204"), "a request that is sent again");
         Assert.That((await cleo.ReadAsync(activity.Id)).AttendeeCount, Is.EqualTo(2));
         await ada.ReactivateAsync(activity.Id);
-        _host.Clock.Now = activity.StartsAt;
+        _servers.Clock.Now = activity.StartsAt;
         Assert.That(new[] { await cleo.JoinAsync(activity.Id), await ben.LeaveAsync(activity.Id) }, Is.All.EqualTo("409 ActivityStarted"));
         Assert.That((await cleo.ReadAsync(activity.Id)).AttendeeCount, Is.EqualTo(2));
     }
@@ -149,18 +149,18 @@ public sealed class ActivityTests(DbType type)
     [Test]
     public async Task Everybody_else_who_goes_is_mailed_about_a_change_that_matters()
     {
-        var (ada, ben, cleo, dan) = (await _host.SignUpAsync(), await _host.SignUpAsync(), await _host.SignUpAsync(), await _host.SignUpAsync());
+        var (ada, ben, cleo, dan) = (await _servers.SignUpAsync(), await _servers.SignUpAsync(), await _servers.SignUpAsync(), await _servers.SignUpAsync());
         var id = (await ada.CreateAsync()).Id;
         foreach (var member in new[] { ben, cleo, dan })
             await member.JoinAsync(id);
         await dan.LeaveAsync(id);
-        await ada.EditAsync(id, Browser.Form(title: "Tea", description: "Bring a cup."));
-        Assert.That(await _host.MailsAboutAsync(id), Is.Empty, "neither time nor place");
+        await ada.EditAsync(id, ActivityCalls.Form(title: "Tea", description: "Bring a cup."));
+        Assert.That(await _servers.MailsAboutAsync(id), Is.Empty, "neither time nor place");
         foreach (var form in new[]
         {
-            Browser.Form(startsAtLocal: "2027-06-18T19:00"), Browser.Form(startsAtLocal: "2027-06-18T19:00", city: "Vienna"),
-            Browser.Form(startsAtLocal: "2027-06-18T19:00", city: "Vienna", venue: "Somewhere"),
-            Browser.Form(startsAtLocal: "2027-06-18T19:00", city: "Vienna", venue: "Somewhere", timeZone: "Europe/Vienna")
+            ActivityCalls.Form(startsAtLocal: "2027-06-18T19:00"), ActivityCalls.Form(startsAtLocal: "2027-06-18T19:00", city: "Vienna"),
+            ActivityCalls.Form(startsAtLocal: "2027-06-18T19:00", city: "Vienna", venue: "Somewhere"),
+            ActivityCalls.Form(startsAtLocal: "2027-06-18T19:00", city: "Vienna", venue: "Somewhere", timeZone: "Europe/Vienna")
         })
         {
             await clearMailsAsync(id);
@@ -171,20 +171,20 @@ public sealed class ActivityTests(DbType type)
         await checkMailsAsync(OutgoingMailKind.Canceled);
         await ada.ReactivateAsync(id);
         await checkMailsAsync(OutgoingMailKind.Reactivated);
-        await using var db = _host.Open();
+        await using var db = _servers.Open();
         var mail = await db.OutgoingMails.FirstAsync(m => m.ActivityId == id);
         Assert.That((mail.Title, mail.StartsAt, mail.TimeZone), Is.EqualTo(("Coffee by the river", new DateTime(2027, 6, 18, 17, 0, 0), "Europe/Vienna")));
-        Assert.That((mail.NextAttemptAt, mail.Attempts), Is.EqualTo((ActivityHost.Start.UtcDateTime, 0)), "it can be sent at once");
+        Assert.That((mail.NextAttemptAt, mail.Attempts), Is.EqualTo((TwoServers.Start.UtcDateTime, 0)), "it can be sent at once");
 
         // A newer round takes the place of the one that still waits.
         async Task checkMailsAsync(OutgoingMailKind kind) =>
-            Assert.That(await _host.MailsAboutAsync(id), Is.EquivalentTo(new[] { (ben.Id, kind), (cleo.Id, kind) }));
+            Assert.That(await _servers.MailsAboutAsync(id), Is.EquivalentTo(new[] { (ben.Id, kind), (cleo.Id, kind) }));
     }
 
     [Test]
     public async Task After_ten_rounds_nobody_is_mailed_and_the_host_goes_on()
     {
-        var (ada, ben) = (await _host.SignUpAsync(), await _host.SignUpAsync());
+        var (ada, ben) = (await _servers.SignUpAsync(), await _servers.SignUpAsync());
         var id = (await ada.CreateAsync()).Id;
         // Rounds without anybody to mail do not count.
         await ada.CancelAsync(id);
@@ -194,29 +194,29 @@ public sealed class ActivityTests(DbType type)
         {
             await clearMailsAsync(id);
             await (round % 2 == 1 ? ada.CancelAsync(id) : ada.ReactivateAsync(id));
-            Assert.That(await _host.MailsAboutAsync(id), Has.Length.EqualTo(1), $"round {round}");
+            Assert.That(await _servers.MailsAboutAsync(id), Has.Length.EqualTo(1), $"round {round}");
         }
         await clearMailsAsync(id);
-        Assert.That(new[] { await ada.CancelAsync(id), await ada.ReactivateAsync(id), await ada.EditAsync(id, Browser.Form(city: "Vienna")) }, Is.All.EqualTo("200"));
-        Assert.That(await _host.MailsAboutAsync(id), Is.Empty);
+        Assert.That(new[] { await ada.CancelAsync(id), await ada.ReactivateAsync(id), await ada.EditAsync(id, ActivityCalls.Form(city: "Vienna")) }, Is.All.EqualTo("200"));
+        Assert.That(await _servers.MailsAboutAsync(id), Is.Empty);
         Assert.That((await ben.ReadAsync(id)).City, Is.EqualTo("Vienna"));
     }
 
     [Test]
     public async Task Deleting_mails_only_those_who_still_expect_it()
     {
-        var (ada, ben) = (await _host.SignUpAsync(), await _host.SignUpAsync());
+        var (ada, ben) = (await _servers.SignUpAsync(), await _servers.SignUpAsync());
         var (upcoming, canceled, past) = (await createAsync(), await createAsync(), await createAsync());
         await ada.CancelAsync(canceled.Id);
         await clearMailsAsync(canceled.Id);
         Assert.That(await ada.DeleteAsync(upcoming.Id), Is.EqualTo("204"));
         Assert.That(await ada.DeleteAsync(canceled.Id), Is.EqualTo("204"));
-        _host.Clock.Now = past.StartsAt;
+        _servers.Clock.Now = past.StartsAt;
         Assert.That(await ada.DeleteAsync(past.Id), Is.EqualTo("204"));
-        Assert.That(await _host.MailsAboutAsync(upcoming.Id), Is.EqualTo(new[] { (ben.Id, OutgoingMailKind.Removed) }));
-        Assert.That(await _host.MailsAboutAsync(canceled.Id), Is.Empty);
-        Assert.That(await _host.MailsAboutAsync(past.Id), Is.Empty);
-        await using var db = _host.Open();
+        Assert.That(await _servers.MailsAboutAsync(upcoming.Id), Is.EqualTo(new[] { (ben.Id, OutgoingMailKind.Removed) }));
+        Assert.That(await _servers.MailsAboutAsync(canceled.Id), Is.Empty);
+        Assert.That(await _servers.MailsAboutAsync(past.Id), Is.Empty);
+        await using var db = _servers.Open();
         Assert.That(await db.Attendances.CountAsync(a => a.MemberId == ben.Id), Is.Zero);
         Assert.That(new[] { await ada.DeleteAsync(past.Id), await ben.JoinAsync(past.Id), await ben.LeaveAsync(past.Id), await ada.CancelAsync(past.Id) },
             Is.All.EqualTo("404 ActivityNotFound"));
@@ -233,45 +233,45 @@ public sealed class ActivityTests(DbType type)
     [TestCase(Permission.SuperAdmin)]
     public async Task A_moderator_deletes_the_activity_of_somebody_else_and_the_host_is_mailed_too(Permission permission)
     {
-        var (ada, ben, mia) = (await _host.SignUpAsync(), await _host.SignUpAsync(), await _host.SignUpAsync("Mia", permission));
+        var (ada, ben, mia) = (await _servers.SignUpAsync(), await _servers.SignUpAsync(), await _servers.SignUpAsync("Mia", permission));
         var id = (await ada.CreateAsync()).Id;
         await ben.JoinAsync(id);
         await mia.JoinAsync(id);
         Assert.That(await mia.DeleteAsync(id), Is.EqualTo("204"));
-        Assert.That(await _host.MailsAboutAsync(id), Is.EquivalentTo(new[] { (ada.Id, OutgoingMailKind.Removed), (ben.Id, OutgoingMailKind.Removed) }));
+        Assert.That(await _servers.MailsAboutAsync(id), Is.EquivalentTo(new[] { (ada.Id, OutgoingMailKind.Removed), (ben.Id, OutgoingMailKind.Removed) }));
     }
 
     [Test]
     public async Task The_activity_of_a_disabled_host_is_gone_for_everybody()
     {
-        var (ada, ben, mia) = (await _host.SignUpAsync(), await _host.SignUpAsync(), await _host.SignUpAsync("Mia", Permission.Moderator));
+        var (ada, ben, mia) = (await _servers.SignUpAsync(), await _servers.SignUpAsync(), await _servers.SignUpAsync("Mia", Permission.Moderator));
         var id = (await ada.CreateAsync()).Id;
         await ben.JoinAsync(id);
-        await using (var db = _host.Open())
-            await EngineAccounts.DisableAsync(db, ada.Id);
+        await using (var db = _servers.Open())
+            await TestAccounts.DisableAsync(db, ada.Id);
         Assert.That(new[]
         {
             await ben.SendAsync("GET", $"/api/activities/{id}"), await ben.SendAsync("GET", $"/api/activities/{id}/attendees"), await ben.JoinAsync(id),
-            await ben.LeaveAsync(id), await ada.EditAsync(id, Browser.Form()), await ada.CancelAsync(id), await mia.DeleteAsync(id)
+            await ben.LeaveAsync(id), await ada.EditAsync(id, ActivityCalls.Form()), await ada.CancelAsync(id), await mia.DeleteAsync(id)
         }, Is.All.EqualTo("404 ActivityNotFound"));
-        Assert.That(await _host.MailsAboutAsync(id), Is.Empty);
+        Assert.That(await _servers.MailsAboutAsync(id), Is.Empty);
     }
 
     [Test]
     public async Task An_account_that_is_gone_can_store_nothing_more()
     {
-        var (ada, ben) = (await _host.SignUpAsync(), await _host.SignUpAsync());
+        var (ada, ben) = (await _servers.SignUpAsync(), await _servers.SignUpAsync());
         var id = (await ada.CreateAsync()).Id;
-        await using var db = _host.Open();
-        await EngineAccounts.DeleteAsync(db, ben.Id);
+        await using var db = _servers.Open();
+        await TestAccounts.DeleteAsync(db, ben.Id);
         Assert.That(await ben.JoinAsync(id), Is.EqualTo("401 LoginRequired"));
-        Assert.That(await ben.SendAsync("POST", "/api/activities", Browser.Form()), Is.EqualTo("401 LoginRequired"));
+        Assert.That(await ben.SendAsync("POST", "/api/activities", ActivityCalls.Form()), Is.EqualTo("401 LoginRequired"));
         Assert.That(await db.Attendances.AnyAsync(a => a.MemberId == ben.Id) || await db.Activities.AnyAsync(a => a.HostId == ben.Id), Is.False);
     }
 
     private async Task clearMailsAsync(Guid activityId)
     {
-        await using var db = _host.Open();
+        await using var db = _servers.Open();
         await db.OutgoingMails.Where(m => m.ActivityId == activityId).ExecuteDeleteAsync();
     }
 }

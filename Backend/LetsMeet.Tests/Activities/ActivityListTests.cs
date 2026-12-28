@@ -12,34 +12,34 @@ namespace LetsMeet.Tests.Activities;
 [Parallelizable(ParallelScope.Self)]
 public sealed class ActivityListTests(DbType type)
 {
-    private static readonly DateTime now = ActivityHost.Start.UtcDateTime;
+    private static readonly DateTime now = TwoServers.Start.UtcDateTime;
 
-    private ActivityHost _host = null!;
+    private TwoServers _servers = null!;
     private Browser _ada = null!, _ben = null!, _cleo = null!, _off = null!;
     private Activity _past = null!, _soon = null!, _later = null!, _bens = null!, _hidden = null!;
 
     [OneTimeSetUp]
     public async Task Start()
     {
-        _host = await ActivityHost.StartAsync(type);
-        (_ada, _ben, _cleo, _off) = (await _host.SignUpAsync(), await _host.SignUpAsync("Ben"), await _host.SignUpAsync("Cleo"), await _host.SignUpAsync("Off"));
-        (_past, _soon, _later) = (ActivityHost.Row(_ada.Id, now.AddDays(-2)), ActivityHost.Row(_ada.Id, now.AddDays(1)), ActivityHost.Row(_ada.Id, now.AddDays(9)));
-        (_bens, _hidden) = (ActivityHost.Row(_ben.Id, now.AddDays(2)), ActivityHost.Row(_off.Id, now.AddDays(3)));
+        _servers = await TwoServers.StartAsync(type);
+        (_ada, _ben, _cleo, _off) = (await _servers.SignUpAsync(), await _servers.SignUpAsync("Ben"), await _servers.SignUpAsync("Cleo"), await _servers.SignUpAsync("Off"));
+        (_past, _soon, _later) = (ActivityCalls.Row(_ada.Id, now.AddDays(-2)), ActivityCalls.Row(_ada.Id, now.AddDays(1)), ActivityCalls.Row(_ada.Id, now.AddDays(9)));
+        (_bens, _hidden) = (ActivityCalls.Row(_ben.Id, now.AddDays(2)), ActivityCalls.Row(_off.Id, now.AddDays(3)));
         _soon.Description = new string('a', 149) + "🎈 and more";
-        await using var db = _host.Open();
+        await using var db = _servers.Open();
         db.AddRange(_past, _soon, _later, _bens, _hidden);
         db.AddRange(new[] { _past, _soon, _later, _bens, _hidden }.Select(a => goes(a, a.HostId, 0)));
         db.AddRange(goes(_past, _ben.Id, 1), goes(_soon, _ben.Id, 1), goes(_soon, _off.Id, 2), goes(_bens, _ada.Id, 1), goes(_hidden, _ada.Id, 1));
         db.Add(new Follow { FollowerId = _ada.Id, FollowedId = _ben.Id, CreatedAt = now });
         await db.SaveChangesAsync();
-        await EngineAccounts.DisableAsync(db, _off.Id);
+        await TestAccounts.DisableAsync(db, _off.Id);
     }
 
     [OneTimeTearDown]
     public async Task Stop()
     {
-        if (_host != null) // null when this engine is left out
-            await _host.DisposeAsync();
+        if (_servers != null) // null when this engine is left out
+            await _servers.DisposeAsync();
     }
 
     [Test]
@@ -77,10 +77,10 @@ public sealed class ActivityListTests(DbType type)
     [Test]
     public async Task The_first_five_and_the_pages_of_all_begin_with_the_host()
     {
-        var host = await _host.SignUpAsync("Host");
-        var members = await _host.SignUpAsync(7);
-        var activity = ActivityHost.Row(host.Id, now.AddYears(1));
-        await using (var db = _host.Open())
+        var host = await _servers.SignUpAsync("Host");
+        var members = await _servers.SignUpAsync(7);
+        var activity = ActivityCalls.Row(host.Id, now.AddYears(1));
+        await using (var db = _servers.Open())
         {
             // The clock of the server that took the first ones was behind, so they came "before" the host.
             db.AddRange(activity, goes(activity, host.Id, 0));

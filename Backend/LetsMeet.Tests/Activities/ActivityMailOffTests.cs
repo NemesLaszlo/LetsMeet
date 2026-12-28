@@ -1,4 +1,5 @@
 using LetsMeet.Database;
+using LetsMeet.Tests.Infrastructure;
 
 namespace LetsMeet.Tests.Activities;
 
@@ -8,7 +9,7 @@ public sealed class ActivityMailOffTests
     [Test]
     public async Task Without_a_mail_server_nothing_waits_for_one()
     {
-        await using var host = await ActivityHost.StartAsync(DbType.Sqlite, withMail: false);
+        await using var host = await TwoServers.StartAsync(DbType.Sqlite, withMail: false);
         var (ada, ben) = (await host.SignUpAsync(), await host.SignUpAsync());
         var id = (await ada.CreateAsync()).Id;
         await ben.JoinAsync(id);
